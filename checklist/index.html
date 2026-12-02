@@ -616,7 +616,7 @@ function renderOverview(){
   if(st.mode==="person"){
     $("#ovTitle").innerHTML=`<span class="t">スタッフ個人の評価</span>`;
     const all=pf()===ALL, order=id=>{const i=STORES.findIndex(s=>s.id===id);return i<0?999:i;};
-    const ms=(all?members.filter(m=>{const s=STORES.find(x=>x.id===m.store);return s&&inGroup(s);}):members.filter(m=>m.store===pf())).sort((a,b)=>order(a.store)-order(b.store)||a.name.localeCompare(b.name,"ja"));
+    const ms=(all?members.filter(m=>{const s=STORES.find(x=>x.id===m.store);return s&&inGroup(s);}):members.filter(m=>m.store===pf())).map(m=>{const sid=pid(m),its=poolItems(sid).filter(x=>x.lv>0),ok=its.filter(x=>checks[key(x.id,sid)]?.status==="ok").length;return [m,its.length?ok/its.length:0];}).sort((x,y)=>y[1]-x[1]||order(x[0].store)-order(y[0].store)||x[0].name.localeCompare(y[0].name,"ja")).map(x=>x[0]); // ％が高い順
     $("#ovSub").textContent=(all?`全スタッフ ${ms.length}人`:storeName(pf())+"のスタッフ")+"／スキルと毎日の行動の〇の割合・到達LV／タップでその人の評価シートを開く";
     $("#ovGrid").innerHTML=ms.length?ms.map(m=>{const sid=pid(m);const its=poolItems(sid).filter(x=>x.lv>0);const c=counts(sid,its);const L=lvInfo(m);return cardHtml(m.store+":"+m.name,m.name,(L.reached?"LV"+L.reached:"研修生")+"・行動"+L.actPct+"%"+(all?"・"+((STORES.find(s=>s.id===m.store)||{}).name||""):""),c,its.length,m.name===st.person&&m.store===st.pstore,"data-p",gBadges(sid,its));}).join("")
       :`<div class="ovsub">${all?"スタッフはまだ登録されていません。":"この店舗のスタッフはまだ登録されていません。"}「＋スタッフ」から追加してください。</div>`;
