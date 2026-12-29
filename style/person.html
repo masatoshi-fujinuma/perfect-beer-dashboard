@@ -9,7 +9,8 @@ async function loadAll(){
   ROSTER=await PB.rpc("person_roster");
   members=ROSTER.filter(r=>r.store_id).map(r=>({name:r.display_name,store:r.store_id,staff_id:r.staff_id,can_edit:r.can_edit,status:r.status}));
   const nameOf=id=>(ROSTER.find(r=>r.staff_id===id)||{}).display_name||"";
-  const rows=[]; for(let off=0;;off+=1000){ const j=await PB.select("person_checks",`select=staff_id,item_id,status,note,hist,source,by_staff,at&order=staff_id,item_id&limit=1000&offset=${off}`); rows.push(...j); if(j.length<1000) break; }
+  const rows=[], q=o=>PB.select("person_checks",`select=staff_id,item_id,status,note,hist,source,by_staff,at&order=staff_id,item_id&limit=1000&offset=${o}`);
+  for(let off=0;;off+=4000){ const ps=await Promise.all([0,1000,2000,3000].map(d=>q(off+d))); ps.forEach(j=>rows.push(...j)); if(ps.some(j=>j.length<1000)) break; } // 4ページずつ並べて取得
   const sidOf={}; members.forEach(m=>sidOf[m.staff_id]=pid(m));
   checks={}; rows.forEach(r=>{ const sid=sidOf[r.staff_id]; if(!sid) return;
     checks[key(r.item_id,sid)]={status:r.status,note:r.note,at:r.at,hist:Array.isArray(r.hist)?r.hist:[],by:nameOf(r.by_staff)||(r.source&&r.source.old_by_self_declared)||""}; });
