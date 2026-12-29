@@ -1,0 +1,9 @@
+<!doctype html><html lang="ja"><head><meta name="robots" content="noindex"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>配置｜PERFECT BEER STYLE</title><link rel="stylesheet" href="pb.css"></head>
+<body><div class="wrap" id="app"></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script><script src="config.js"></script><script src="pbauth.js"></script><script>
+(async()=>{ const c=await PB.require(); if(!c) return;
+ const staff=await PB.select("staff","select=*&order=staff_code"), mem=await PB.select("memberships","select=*");
+ document.getElementById("app").innerHTML=PB.header("staffing.html")+`<h2><span class="t">配置（見られるのは権限の範囲だけ）</span></h2>
+ <div class="card"><table class="t" data-staff><thead><tr><th>社内ID</th><th>名前</th><th>所属</th></tr></thead><tbody>${staff.map(s=>`<tr><td>${s.staff_code}</td><td>${PB.esc(s.display_name)}</td><td>${mem.filter(m=>m.staff_id===s.id).map(m=>(m.store_id||"全社")+"・"+PB.ROLE_JA[m.role]).join("、")}</td></tr>`).join("")}</tbody></table>
+ <p class="note">名簿はページに埋め込まず、ログイン後にデータベースから読みます。店長・オーナーは自店のスタッフ、スタッフは自分だけが見えます。</p></div>`;
+ PB.wireHeader(); })();
+</script></body></html>

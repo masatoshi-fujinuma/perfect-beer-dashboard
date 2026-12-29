@@ -1,0 +1,10 @@
+<!doctype html><html lang="ja"><head><meta name="robots" content="noindex"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PERFECT BEER STYLE</title><link rel="stylesheet" href="pb.css"></head>
+<body><div class="wrap" id="app"></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script><script src="config.js"></script><script src="pbauth.js"></script><script>
+(async()=>{ const c=await PB.require(); if(!c) return;
+ const a=document.getElementById("app");
+ a.innerHTML=PB.header("index.html")+`<h2><span class="t">ようこそ、${PB.esc(c.name)}さん</span></h2>
+ <div class="card"><b>あなたの所属と役割</b><table class="t" data-roles><thead><tr><th>店舗</th><th>役割</th></tr></thead><tbody>${c.roles.map(r=>`<tr><td>${PB.esc(r.store_name||"全社")}${r.is_fc?"（FC）":""}</td><td>${PB.ROLE_JA[r.role]}</td></tr>`).join("")}</tbody></table>
+ <p class="note">LINE上の表示名「${PB.esc(c.line_name)}」とは別に、社内の表示名を使います。</p></div>
+ <div class="grid"><a class="card" href="checklist.html"><b>店舗評価</b><br><span class="note">全店の確定点とランキング、担当店舗の評価</span></a><a class="card" href="person.html"><b>個人評価</b><br><span class="note">自分の評価・自己評価</span></a><a class="card" href="staffing.html"><b>配置</b><br><span class="note">所属店舗の配置</span></a><a class="card" href="manual.html"><b>マニュアル</b><br><span class="note">全スタッフ共通</span></a></div>`;
+ PB.wireHeader(); })();
+</script></body></html>

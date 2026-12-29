@@ -1,0 +1,126 @@
+<!doctype html><html lang="ja"><head><meta name="robots" content="noindex"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>店舗評価｜PERFECT BEER STYLE</title><link rel="stylesheet" href="pb.css">
+<style>
+.tag{display:inline-block;font-size:.68rem;font-weight:800;border:1.5px solid var(--hair);border-radius:999px;padding:0 8px;margin:2px 4px 0 0;color:var(--muted)}
+.tag.warn{border-color:var(--pink);color:var(--pink)}.tag.carry{border-color:var(--line);color:var(--ink)}.tag.mg{background:var(--yellow-pale);color:#111;border-color:var(--line)}
+.naform,.mgform{grid-column:1/-1;display:grid;gap:6px;border-top:1.5px dashed var(--hair);padding-top:8px}
+.mgform .two{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mgform select,.mgform input[type=date]{font:inherit;border:1.5px solid var(--hair);border-radius:12px;padding:5px 10px;background:var(--surface);color:var(--ink)}
+.blk{border:var(--bw) solid var(--pink);border-radius:12px;padding:8px 12px;margin:6px 0}
+.blk.okk{border-color:var(--line)}
+h3.cat{margin:18px 0 8px;font-size:.95rem}
+.scorebar{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;margin:8px 0}.scorebar b{font-family:var(--f-en);font-size:1.4rem}
+</style></head>
+<body><div class="wrap" id="app"></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script><script src="config.js"></script><script src="pbauth.js"></script><script>
+const M={ok:"〇",part:"△",ng:"×",na:"対象外"}, WHY={unanswered:"未回答",provisional:"未確認の仮回答",na_pending:"未承認の対象外申請",mg_reason_missing:"MG修正理由の未入力"};
+let C, STORES=[], ITEMS=[], STAFF=[], tab="rank", mgMode=false, naOpen=null, mgOpen=null, msgText="";
+const ym=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+const addM=(m,k)=>{let y=+m.slice(0,4),mo=+m.slice(5)+k;while(mo>12){mo-=12;y++}while(mo<1){mo+=12;y--}return y+"-"+String(mo).padStart(2,"0")};
+function months(){ const start="2027-01", now=ym(new Date()), last=addM(now>"2027-02"?now:"2027-02",1), out=[]; for(let m=start;m<=last;m=addM(m,1)) out.push(m); return out; }
+let month=sessionStorage.getItem("pb-month")||"2027-01";
+const mLabel=m=>m.slice(0,4)+"年"+(+m.slice(5))+"月";
+const nn=n=>String(n).padStart(2,"0");
+const esc=PB.esc;
+
+// その月の店長回答。なければ前の月の最新回答を引き継ぐ（データベース側と同じ考え方）
+function effective(rows,no){ const own=rows.find(r=>r.item_no===no&&r.month===month); if(own) return Object.assign({carried:false},own);
+  const prev=rows.filter(r=>r.item_no===no&&r.month<month&&r.status).sort((a,b)=>a.month<b.month?1:-1)[0]; return prev?Object.assign({},prev,{carried:true}):null; }
+
+let renderSeq=0; // 通信が遅いとき、古い描画が新しい画面（入力中のフォームなど）を上書きしないようにする
+async function render(){ const my=++renderSeq;
+  const app=document.getElementById("app"); const mine=PB.myStores(STORES); const sid=PB.curStore(mine);
+  const owner=C.roles.some(r=>r.role==="owner");
+  let body=`<div class="row" style="margin-top:12px"><button class="chip" data-tab="rank" aria-pressed="${tab==="rank"}">全店ランキング</button><button class="chip" data-tab="store" aria-pressed="${tab==="store"}">店舗評価</button>${owner?`<button class="chip" data-tab="owner" aria-pressed="${tab==="owner"}">経営店舗一覧</button>`:""}
+    <label class="note">対象月 <select id="monthSel">${months().map(m=>`<option value="${m}"${m===month?" selected":""}>${mLabel(m)}</option>`).join("")}</select></label></div>`;
+  if(tab==="rank"){
+    const rk=await PB.rpc("store_ranking",{p_month:month});
+    body+=`<h2><span class="t">${mLabel(month)}の全店ランキング（MG確定点のみ）</span></h2><div class="grid" data-ranking>${rk.map(r=>`<div class="oc${r.score===null?" pending":""}" data-store="${r.store_id}"><span class="rk">${r.rank?r.rank+"位":"−"}</span><span class="nm">${esc(r.store_name)}${r.is_fc?"（FC）":""}</span><span class="sc">${r.score===null?(r.version?"保留":"確認中"):Number(r.score).toFixed(1)}</span><span class="sub">${r.score===null?(r.version?"MG確定済み・点数保留":"MG未確定（0点にはしません）"):"第"+r.version+"版で確定"}${r.prev_score!=null?"・前月 "+Number(r.prev_score).toFixed(1):""}</span></div>`).join("")}</div>
+      <p class="note">全員に見えるのは確定点・順位・対象月・前月比だけです。個人名・評価メモ・他店の明細は含みません。</p>`;
+  }
+  if(tab==="owner"){
+    const os=await PB.rpc("owner_stores",{p_month:month});
+    body+=`<h2><span class="t">経営店舗一覧（${mLabel(month)}）</span></h2><div class="grid" data-owner>${os.map(o=>`<div class="oc" data-store="${o.store_id}"><span class="rk"></span><span class="nm">${esc(o.store_name)}</span><span class="sc">${o.score_mg==null?"確認中":Number(o.score_mg).toFixed(1)}</span><span class="sub">回答 ${o.answered}/65・×${o.ng}・△${o.part}・${o.mg_version?"MG確定 第"+o.mg_version+"版":"MG未確認"}</span></div>`).join("")}</div>`;
+  }
+  if(tab==="store"){
+    if(!sid){ body+=`<p class="note">店舗評価を見られる店舗がありません。</p>`; }
+    else {
+      const rows=(await PB.select("style_answers",`store_id=eq.${sid}`)).filter(r=>r.month<=month);
+      const mg=await PB.select("style_mg",`store_id=eq.${sid}`);
+      const ms=await PB.rpc("month_status",{p_store:sid,p_month:month});
+      const edit=PB.can(sid,["manager","owner_proxy"]), isMg=PB.can(sid,["mg"]), st=STORES.find(s=>s.id===sid);
+      const roles=PB.rolesAt(sid).map(r=>PB.ROLE_JA[r]).join("・")||"権限なし";
+      const blocked=ms.unanswered+ms.provisional+ms.na_pending+ms.mg_reason_missing+ms.all_na_category;
+      body+=`<div class="row" style="margin-top:12px"><select id="storeSel">${mine.map(s=>`<option value="${s.id}"${s.id===sid?" selected":""}>${esc(s.name)}${s.is_fc?"（FC）":""}</option>`).join("")}</select>
+        <span class="editing" data-editing>${edit?"編集中":"閲覧中"}：${esc(st.name)}・${mLabel(month)}（${esc(roles)}）</span>${isMg?`<button class="chip" id="mgT" aria-pressed="${mgMode}">MG確認モード</button>`:""}</div>
+        <div class="scorebar" data-scores><span>店長点 <b data-score-store>${ms.score_store??"保留"}</b></span><span>MG点 <b data-score-mg>${ms.score_mg??"保留"}</b></span><span class="note">前月から引継ぎ ${ms.carried}件・MG差分 ${ms.diff}件・${ms.reviews.length?"確定 第"+ms.reviews[0].version+"版":"未確定"}</span></div>
+        <div class="blk${blocked?"":" okk"}" data-blockers='${JSON.stringify({unanswered:ms.unanswered,provisional:ms.provisional,na_pending:ms.na_pending,mg_reason_missing:ms.mg_reason_missing,all_na_category:ms.all_na_category})}'>
+          ${blocked?`<b>この月はまだ確定できません</b>：${[["unanswered","未回答"],["provisional","未確認の仮回答"],["na_pending","未承認の対象外申請"],["mg_reason_missing","MG修正理由の未入力"],["all_na_category","分野全体が対象外"]].filter(([k])=>ms[k]).map(([k,l])=>`${l} ${ms[k]}件`).join("・")}
+            <div class="note">${ms.blocked_items.slice(0,12).map(b=>`No.${nn(b.no)}（${WHY[b.why]||b.why}）`).join("、")}${ms.blocked_items.length>12?" ほか":""}</div>`:`<b>確定できる状態です</b>`}
+          ${ms.star_warn.length?`<div class="note">★必須で〇以外：${ms.star_warn.map(n=>"No."+nn(n)).join("、")}</div>`:""}</div>`;
+      let lastCat="";
+      for(const it of ITEMS){
+        const a=effective(rows,it.item_no), s=a?a.status:"", g=mg.find(x=>x.item_no===it.item_no&&x.month===month), req=s==="na"?(ms.na_requests.find(x=>x.no===it.item_no)||{}):{}, nd=req.status||"";
+        if(it.cat!==lastCat){ body+=`<h3 class="cat">${esc(it.cat)}（${it.cat_full}点）</h3>`; lastCat=it.cat; }
+        const tags=[];
+        if(a&&a.provisional) tags.push(`<span class="tag warn">仮回答・未確認（採点に含めない）</span>`);
+        if(a&&a.carried&&s) tags.push(`<span class="tag carry">${mLabel(a.month)}から引継ぎ</span>`);
+        if(s==="na") tags.push(`<span class="tag ${nd==="approved"?"":"warn"}">対象外${nd==="approved"?"（MG承認済み・採点から除外）":nd==="rejected"?"（MG却下）":"（申請中・未承認）"}：${esc(a.na_reason)}<span data-req="${req.id||""}">（申請ID ${req.id||"−"}${req.carried?"・前月の申請を引継ぎ":""}）</span></span>`);
+        if(g&&g.status) tags.push(`<span class="tag mg">MG：${M[g.status]}／理由：${esc(g.reason)}${g.improvement?"／改善："+esc(g.improvement):""}${g.assignee_staff?"／担当："+esc((STAFF.find(x=>x.id===g.assignee_staff)||{}).display_name||""):""}${g.due_date?"／期限："+g.due_date:""}</span>`);
+        body+=`<div class="item" data-no="${it.item_no}" data-st="${s}" data-prov="${!!(a&&a.provisional)}" data-carried="${!!(a&&a.carried)}">
+          <div><div class="txt">${nn(it.item_no)} ${it.star?"★":""}${esc(it.text)}</div><div class="meta">${tags.join("")}</div></div>
+          <div class="marks">${["ok","part","ng","na"].map(m=>`<button class="mk ${m}" data-m="${m}" aria-pressed="${s===m&&!(a&&a.provisional)}"${edit?"":" disabled"}>${m==="na"?"対象外":M[m]}</button>`).join("")}</div>
+          ${naOpen===it.item_no&&edit?`<div class="naform" data-naform><input type="text" id="naReason" maxlength="500" placeholder="対象外にする理由（必須）" value="${esc(s==="na"?a.na_reason:"")}"><div class="row"><button class="btn" id="naSave">対象外を申請する</button><button class="btn ghost" id="naCancel">やめる</button></div></div>`:""}
+          ${mgMode&&isMg?(mgOpen===it.item_no?`<div class="mgform" data-mgform="${it.item_no}">
+              <div class="row">MG確定値：${["ok","part","ng","na"].map(m=>`<label><input type="radio" name="mgv" value="${m}"${g&&g.status===m?" checked":""}> ${M[m]}</label>`).join(" ")}</div>
+              <input type="text" id="mgReason" maxlength="500" placeholder="修正理由（必須）" value="${esc(g?g.reason:"")}">
+              <input type="text" id="mgImp" maxlength="1000" placeholder="改善内容" value="${esc(g?g.improvement:"")}">
+              <div class="two"><select id="mgWho"><option value="">担当者</option>${STAFF.filter(x=>x.status==="active").map(x=>`<option value="${x.id}"${g&&g.assignee_staff===x.id?" selected":""}>${esc(x.display_name)}</option>`).join("")}</select><input type="date" id="mgDue" value="${g&&g.due_date?g.due_date:""}" aria-label="改善期限"></div>
+              <div class="row"><button class="btn" id="mgSave">MGの修正を保存</button>${g&&g.status?`<button class="btn ghost" id="mgClear">店長の回答に戻す</button>`:""}<button class="btn ghost" id="mgCancel">閉じる</button></div></div>`
+            :`<div class="row" style="grid-column:1/-1"><button class="chip" data-mgopen="${it.item_no}">MGが修正する</button>${s==="na"&&nd!=="approved"&&req.id?`<button class="chip" data-na="approved" data-reqid="${req.id}">対象外を承認（申請ID ${req.id}）</button><button class="chip" data-na="rejected" data-reqid="${req.id}">却下</button>`:""}</div>`):""}
+        </div>`;
+      }
+      if(mgMode&&isMg) body+=`<div class="card" data-mgpanel><b>${mLabel(month)}のMG確認</b>（差分 ${ms.diff}件）<div class="row" style="margin-top:6px"><button class="btn ghost" id="cNo"${blocked||ms.diff?" disabled":""}>変更なしで確認完了</button><button class="btn" id="cDiff"${blocked||!ms.diff?" disabled":""}>差分を確認して確定</button></div>
+        ${ms.reviews.length?`<table class="t" data-reviews><thead><tr><th>版</th><th>種類</th><th>店長</th><th>MG</th><th>日時</th></tr></thead><tbody>${ms.reviews.map(r=>`<tr><td>第${r.version}版</td><td>${r.kind==="nochange"?"変更なし":"差分"+r.diff_count+"件"}</td><td>${r.score_store??"保留"}</td><td>${r.score_mg??"保留"}</td><td>${new Date(r.at).toLocaleString("ja-JP")}</td></tr>`).join("")}</tbody></table>`:""}</div>`;
+    }
+  }
+  if(my!==renderSeq) return;
+  app.innerHTML=PB.header("checklist.html")+body+`<p class="note" id="msg" data-msg>${esc(msgText)}</p>`; PB.wireHeader();
+}
+const say=t=>{msgText=t; const el=document.getElementById("msg"); if(el) el.textContent=t;};
+async function saveAnswer(sid,no,patch){
+  await PB.insert("style_answers",Object.assign({store_id:sid,month,item_no:no,provisional:false,by_staff:C.staff_id,na_reason:""},patch),true);
+  await PB.insert("style_events",{store_id:sid,month,item_no:no,kind:"answer",after:patch,by_staff:C.staff_id});
+}
+document.addEventListener("click",async e=>{
+  const t=e.target.closest("[data-tab]"); if(t){tab=t.dataset.tab;msgText="";render();return;}
+  if(e.target.id==="mgT"){mgMode=!mgMode;mgOpen=null;render();return;}
+  const mine=PB.myStores(STORES), sid=PB.curStore(mine);
+  try{
+    const mk=e.target.closest(".mk[data-m]"); if(mk&&!mk.disabled){ const it=mk.closest(".item"), no=+it.dataset.no, m=mk.dataset.m;
+      if(m==="na"){ naOpen=no; render(); setTimeout(()=>{const el=document.getElementById("naReason"); if(el) el.focus();},30); return; }
+      // 仮回答や引継ぎの回答と同じ印を押すと「確認した」ことになり、仮回答が解除される
+      await saveAnswer(sid,no,{status:m}); naOpen=null; say(""); render(); return; }
+    if(e.target.id==="naCancel"){ naOpen=null; render(); return; }
+    if(e.target.id==="naSave"){ const r=document.getElementById("naReason").value.trim(); if(!r){ say("対象外にする理由を入力してください"); document.getElementById("naReason").focus(); return; }
+      await saveAnswer(sid,naOpen,{status:"na",na_reason:r}); naOpen=null; say("対象外を申請しました（MGの承認待ち）"); render(); return; }
+    const mo=e.target.closest("[data-mgopen]"); if(mo){ mgOpen=+mo.dataset.mgopen; render(); return; }
+    if(e.target.id==="mgCancel"){ mgOpen=null; render(); return; }
+    if(e.target.id==="mgSave"||e.target.id==="mgClear"){ const v=e.target.id==="mgClear"?"":(document.querySelector('input[name="mgv"]:checked')||{}).value||"";
+      const reason=document.getElementById("mgReason").value.trim();
+      if(v&&!reason){ say("修正理由を入力してください"); document.getElementById("mgReason").focus(); return; }
+      const prev=(await PB.select("style_mg",`store_id=eq.${sid}&month=eq.${month}&item_no=eq.${mgOpen}`))[0]||{};
+      await PB.insert("style_mg",{store_id:sid,month,item_no:mgOpen,status:v,reason:v?reason:"",improvement:v?document.getElementById("mgImp").value.trim():"",assignee_staff:v?(document.getElementById("mgWho").value||null):null,due_date:v?(document.getElementById("mgDue").value||null):null,by_staff:C.staff_id},true);
+      await PB.insert("style_events",{store_id:sid,month,item_no:mgOpen,kind:"mg_edit",before:prev,after:{status:v,reason},by_staff:C.staff_id});
+      mgOpen=null; say("MGの修正を保存しました"); render(); return; }
+    const na=e.target.closest("[data-na]"); if(na){ const r=await PB.rpc("decide_na",{p_request:+na.dataset.reqid,p_decision:na.dataset.na});
+      say(r==="approved"?"対象外を承認しました（申請ID "+na.dataset.reqid+"）":r==="rejected"?"対象外を却下しました":"この申請はすでに新しい申請に置き換わっています"); render(); return; }
+    if(e.target.id==="cNo"||e.target.id==="cDiff"){ const v=await PB.rpc("confirm_month",{p_store:sid,p_month:month,p_kind:e.target.id==="cNo"?"nochange":"diff",p_comment:""}); say(`${mLabel(month)}を確定しました（第${v}版）`); render(); return; }
+  }catch(err){ say("できません："+err.message); }
+});
+document.addEventListener("change",e=>{
+  if(e.target.id==="storeSel"){ PB.setStore(e.target.value); mgMode=false; mgOpen=null; naOpen=null; render(); }
+  if(e.target.id==="monthSel"){ month=e.target.value; sessionStorage.setItem("pb-month",month); mgOpen=null; naOpen=null; msgText=""; render(); }
+});
+(async()=>{ C=await PB.require(); if(!C) return;
+  STORES=await PB.select("stores","select=*&order=id"); ITEMS=await PB.select("style_items","order=item_no"); STAFF=await PB.select("staff","order=staff_code");
+  const p=new URLSearchParams(location.search); if(p.get("tab")) tab=p.get("tab"); if(p.get("month")) month=p.get("month"); render(); })();
+</script></body></html>
