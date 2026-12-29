@@ -5,7 +5,7 @@
 let C, ROSTER=[], view={filter:"", person:""};
 const MYKEY="pb-person-filter";
 async function loadAll(){
-  STORES=(await PB.select("stores","select=*&order=id")).map(s=>({id:s.id,name:s.name,fc:s.is_fc}));
+  STORES=(await PB.select("stores","select=*&order=sort,id")).map(s=>({id:s.id,name:s.name,fc:s.is_fc}));
   ROSTER=await PB.rpc("person_roster");
   members=ROSTER.filter(r=>r.store_id).map(r=>({name:r.display_name,store:r.store_id,staff_id:r.staff_id,can_edit:r.can_edit,status:r.status}));
   const nameOf=id=>(ROSTER.find(r=>r.staff_id===id)||{}).display_name||"";

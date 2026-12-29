@@ -3,7 +3,7 @@
 let C, openMem="";
 async function render(){
   if(!PB.isGlobal("admin")){ document.getElementById("app").innerHTML=PB.header("admin.html")+`<p class="err" data-denied>管理の権限がありません。</p>`; PB.wireHeader(); return; }
-  const staff=await PB.select("staff","order=staff_code"), ids=await PB.select("staff_identities","order=id"), mem=await PB.select("memberships","order=id"), leg=await PB.select("legacy_links","order=legacy_key"), stores=await PB.select("stores","order=id");
+  const staff=await PB.select("staff","order=staff_code"), ids=await PB.select("staff_identities","order=id"), mem=await PB.select("memberships","order=id"), leg=await PB.select("legacy_links","order=legacy_key"), stores=await PB.select("stores","order=sort,id");
   const pend=ids.filter(i=>i.status==="pending"), today=new Date().toISOString().slice(0,10);
   const live=id=>mem.filter(m=>m.staff_id===id&&(!m.valid_to||m.valid_to>=today)&&m.valid_from<=today);
   const sname=id=>id?((stores.find(x=>x.id===id)||{}).name||id):"全社";

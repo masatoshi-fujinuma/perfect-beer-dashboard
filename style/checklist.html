@@ -123,6 +123,6 @@ document.addEventListener("change",e=>{
   if(e.target.id==="monthSel"){ month=e.target.value; sessionStorage.setItem("pb-month",month); mgOpen=null; naOpen=null; msgText=""; render(); }
 });
 (async()=>{ C=await PB.require(); if(!C) return;
-  STORES=await PB.select("stores","select=*&order=id"); ITEMS=await PB.select("style_items","order=item_no"); STAFF=await PB.select("staff","order=staff_code");
+  STORES=await PB.select("stores","select=*&order=sort,id"); ITEMS=await PB.select("style_items","order=item_no"); STAFF=await PB.select("staff","order=staff_code");
   const p=new URLSearchParams(location.search); if(p.get("tab")) tab=p.get("tab"); if(p.get("month")) month=p.get("month"); render(); })();
 </script></body></html>

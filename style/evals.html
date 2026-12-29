@@ -3,7 +3,7 @@
 let C;
 async function render(){
   const evals=await PB.select("person_evals","order=at.desc"), staff=await PB.select("staff","order=staff_code"), wages=await PB.select("wage_changes","order=id"), mem=await PB.select("memberships","select=*");
-  const stores=await PB.select("stores","select=*");
+  const stores=await PB.select("stores","select=*&order=sort,id");
   const isFcOnly=!C.roles.some(r=>r.store_id&&!r.is_fc)&&C.roles.some(r=>r.is_fc);
   const name=id=>(staff.find(s=>s.id===id)||{}).display_name||"（表示できない人）";
   const mine=evals.filter(e=>e.staff_id===C.staff_id), others=staff.filter(s=>s.id!==C.staff_id);
