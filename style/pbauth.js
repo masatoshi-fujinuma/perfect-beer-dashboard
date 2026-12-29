@@ -61,7 +61,7 @@ async function logout(scope){
   else if(s){ try{await fetch("/auth/v1/logout?scope="+(scope||"local"),{method:"POST",headers:{authorization:"Bearer "+s.access_token}});}catch(e){} }
   ls.del(KEY); sessionStorage.clear(); ctx=null; ls.set("pb-logout",String(Date.now())); if(bc) bc.postMessage({type:"logout"});
 }
-function onLoggedOutElsewhere(){ ctx=null; document.body.innerHTML=`<div class="wrap"><div class="gate"><div class="big">ログアウトしました</div><p>別のページでログアウトしたため、このページも閉じました。</p><button class="btn line" onclick="PB.login()">LINEでログイン</button></div></div>`; }
+function onLoggedOutElsewhere(){ ctx=null; document.body.innerHTML=`<div class="wrap"><div class="gate"><img class="bear" src="img/roll.png" alt=""><div class="big">ログアウトしました</div><p>別のページでログアウトしたため、このページも閉じました。</p><button class="btn line" onclick="PB.login()">LINEでログイン</button></div></div>`; }
 window.addEventListener("storage",e=>{ if(e.key==="pb-logout"||(e.key===KEY&&!e.newValue)) onLoggedOutElsewhere(); });
 if(bc) bc.onmessage=e=>{ if(e.data&&e.data.type==="logout") onLoggedOutElsewhere(); };
 
@@ -71,7 +71,7 @@ function setShared(on){ if(on) ls.set(SHARED,"1"); else ls.del(SHARED); }
 let idleT=null; const IDLE=(+new URLSearchParams(location.search).get("idle")||300)*1000;
 function lockNow(reason){
   logout("local").then(()=>{
-    document.body.innerHTML=`<div class="lock"><div class="gate"><div class="big">ロックしました</div><p>${esc(reason||"しばらく操作がなかったため、前の人の情報を消してロックしました。")}</p><button class="btn line" id="relogin">LINEでログイン（利用者を選ぶ）</button></div></div>`;
+    document.body.innerHTML=`<div class="lock"><div class="gate"><img class="bear" src="img/roll.png" alt=""><div class="big">ロックしました</div><p>${esc(reason||"しばらく操作がなかったため、前の人の情報を消してロックしました。")}</p><button class="btn line" id="relogin">LINEでログイン（利用者を選ぶ）</button></div></div>`;
     document.getElementById("relogin").onclick=()=>login({returnTo:location.pathname});
   });
 }
@@ -93,7 +93,7 @@ function gate(status){
   const msg={unregistered:["このLINEアカウントは登録されていません","招待リンクを受け取っている場合は、そのリンクから開き直してください。社内の情報は表示されません。"],
     pending:["承認待ちです","本部管理者が所属を確認すると使えるようになります。社内の情報はまだ表示されません。"],
     retired:["このアカウントは利用できません","退職・停止の手続きが済んでいます。必要な場合は本部に連絡してください。"]}[status]||["利用できません",""];
-  document.body.innerHTML=`<div class="wrap"><div class="gate" data-gate="${esc(status)}"><div class="big">${esc(msg[0])}</div><p>${esc(msg[1])}</p><button class="btn ghost" id="gl">ログアウト</button></div></div>`;
+  document.body.innerHTML=`<div class="wrap"><div class="gate" data-gate="${esc(status)}"><img class="bear" src="img/roll.png" alt=""><div class="big">${esc(msg[0])}</div><p>${esc(msg[1])}</p><button class="btn ghost" id="gl">ログアウト</button></div></div>`;
   document.getElementById("gl").onclick=async()=>{await logout();location.href="login.html";};
 }
 // 役割の判定
@@ -108,11 +108,12 @@ function curStore(list){ const v=sessionStorage.getItem(STORE); if(list.find(s=>
   return main?main.store_id:(list[0]&&list[0].id)||""; }
 function setStore(id){ sessionStorage.setItem(STORE,id); }
 // 共通ヘッダー
+const TITLE={"index.html":"PERFECT BEER STYLE","checklist.html":"店舗評価","person.html":"個人評価","evals.html":"評価の記録・時給","staffing.html":"配置","manual.html":"マニュアル","admin.html":"管理"};
 function header(active){
   const nav=[["index.html","トップ"],["checklist.html","店舗評価"],["person.html","個人評価"],["staffing.html","配置"],["manual.html","マニュアル"]].concat(isGlobal("admin")?[["admin.html","管理"]]:[]);
   const roleTxt=[...new Set(ctx.roles.map(r=>(r.store_name?r.store_name+"・":"全社・")+ROLE_JA[r.role]))].join("／");
   return `
-  <header class="top"><div class="eyebrow">BY PERFECT BEER<sup>®</sup></div><h1>PERFECT BEER STYLE</h1><p class="tag1">最高のビール体験で、人生をもっと豊かに。</p><p class="tag2">もう1杯飲みたくなるビール × また明日も来たいと思える接客</p></header>
+  <header class="top"><div class="sun" aria-hidden="true"><img src="img/sun.png" alt=""></div><div class="eyebrow">BY PERFECT BEER<sup>®</sup>・PERFECT BEER STYLE</div><h1><span class="hash">#</span>${esc(TITLE[active]||"PERFECT BEER STYLE")}</h1><p class="lede">もう1杯飲みたくなるビール × また明日も来たいと思える接客</p></header>
   <div class="bar"><span class="me" data-me><span class="av">${esc((ctx.name||"?").slice(0,1))}</span>${esc(ctx.name)}<small>${esc(roleTxt)}</small></span>
     <nav class="links">${nav.map(([h,l])=>`<a href="${h}"${h===active?' aria-current="page"':""}>${l}</a>`).join("")}</nav>
     ${isShared()?`<button class="chip" id="pbSwitch">利用者を切り替える</button>`:""}<button class="chip" id="pbLogout">ログアウト</button></div>`;

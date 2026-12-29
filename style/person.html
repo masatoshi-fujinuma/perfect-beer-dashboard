@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="robots" content="noindex"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>個人評価｜PERFECT BEER STYLE</title><link rel="stylesheet" href="pb.css"><link rel="stylesheet" href="person.css"></head>
+<!doctype html><html lang="ja"><head><meta name="robots" content="noindex"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>個人評価｜PERFECT BEER STYLE</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Montserrat:wght@800;900&display=swap"><link rel="stylesheet" href="pb.css"><link rel="stylesheet" href="person.css"></head>
 <body><div class="wrap" id="app"></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script><script src="config.js"></script><script src="pbauth.js"></script><script src="pcore.js"></script>
 <script>
 // 個人評価：全スタッフが全員分を見られる。記入できるのは本人と、その人の店舗の店長・本部（データベースの権限でも同じ制限）
@@ -32,18 +32,19 @@ function overview(){
   const all=f.startsWith("__");
   return `<h2><span class="t">スタッフ個人の評価</span></h2><div class="pfil">${filterOpts()}<span class="pnote" data-count>${all?"全スタッフ "+ms.length+"人":storeLabel(f)+"のスタッフ "+ms.length+"人"}／〇の割合が高い順／タップで評価シートを開く</span></div>
   <div class="ovgrid" data-overview>${ms.map(m=>{const sid=pid(m);const its=poolItems(sid).filter(x=>x.lv>0);const c=counts(sid,its);const L=lvInfo(m);
-    return cardHtml(m.staff_id,m.name,(L.reached?"LV"+L.reached:"研修生")+"・行動"+L.actPct+"%"+(all?"・"+((STORES.find(s=>s.id===m.store)||{}).name||""):"")+(m.status!=="active"?"・未ログイン":""),c,its.length,false,"data-p",gBadges(sid,its));}).join("")||'<p class="pnote">この店舗のスタッフはまだいません。</p>'}</div>
+    return cardHtml(m.staff_id,m.name,(L.reached?"LV"+L.reached:"研修生")+"・行動"+L.actPct+"%"+(all?"・"+((STORES.find(s=>s.id===m.store)||{}).name||""):"")+(m.status!=="active"?"・未ログイン":""),c,its.length,false,"data-p",gBadges(sid,its));}).join("")||'<p class="pnote"><img src="img/roll.png" alt="" style="width:80px;display:block">この店舗のスタッフはまだいません。</p>'}</div>
   <p class="pnote"><a href="evals.html">評価の記録・時給</a>（月ごとの評価コメント・時給の提案と承認）</p>`;
 }
 function sheet(m){
   const sid=pid(m), all=poolItems(sid), sk=all.filter(x=>x.lv>0), L=lvInfo(m), dis=m.can_edit?"":" disabled";
   let h=`<p class="back"><button class="btn ghost" id="backB">← スタッフ一覧へ</button></p>
-  <div class="psum" data-sheet="${m.staff_id}"><div class="sumhead"><span class="storename">${esc(m.name)}<small class="pstore">${esc(storeName(m.store))}・${SHEETNAME[sheetOf(m)]}</small></span><span class="score lvbig${L.reached?"":" trainee"}" data-lv>${L.reached?"LV"+L.reached:"研修生"}<small>${L.reached?"到達":""}</small></span></div>
+  <div class="psum withmascot" data-sheet="${m.staff_id}"><div><div class="sumhead"><span class="storename">${esc(m.name)}<small class="pstore">${esc(storeName(m.store))}・${SHEETNAME[sheetOf(m)]}</small></span><span class="score lvbig${L.reached?"":" trainee"}" data-lv>${L.reached?"LV"+L.reached:"研修生"}<small>${L.reached?"到達":""}</small></span></div>
     <div class="cheer">${L.next?(L.reached?`LV${L.next}まで あと${L.left}項目`:`LV1の項目が全部〇でLV1に昇格！ あと${L.left}項目`):"全レベル到達！"}</div>
     <div class="lvsteps">${[1,2,3,4,5].map(n=>{const a=sk.filter(x=>x.lv===n), ok=a.filter(x=>checks[key(x.id,sid)]?.status==="ok").length;return `<span class="lvs${n<=L.reached?" on":""}"><b>LV${n}</b><i style="width:${a.length?ok/a.length*100:0}%"></i><small>${ok}/${a.length}</small></span>`;}).join("")}</div>
     <div class="legend"><span>シート全体 〇<b>${L.ok}</b> / ${L.total}</span><span>毎日の行動 <b>${L.actPct}%</b>（〇${L.actOk}・×${L.actNg}）</span></div>
     <div class="gbwrap"><small>カテゴリー別バッジ（80%銅・90%銀・100%金）</small>${gBadges(sid,sk,true)}</div>
-    <p class="pnote" data-edit="${m.can_edit}">${m.can_edit?"あなたはこのシートに記入できます。":"このシートは見るだけです（記入できるのは本人と、その店舗の店長・本部）。"}</p></div>`;
+    <p class="pnote" data-edit="${m.can_edit}">${m.can_edit?"あなたはこのシートに記入できます。":"このシートは見るだけです（記入できるのは本人と、その店舗の店長・本部）。"}</p></div>
+    <div class="mascot"><img src="img/${L.reached>=3?"heart":L.reached>=1?"drink":"roll"}.png" alt=""></div></div>`;
   h+=poolCats(sid).map(cat=>{ const its=all.filter(i=>i.cat===cat); if(!its.length) return ""; const cc=counts(sid,its);
     return `<section class="cat"><h2><span class="t">${esc(cat)}</span><span class="c">〇 ${cc.ok} / ${its.length}</span></h2>`+its.map((it,ix)=>{
       const gh=it.gcat&&(ix===0||its[ix-1].gcat!==it.gcat)?(()=>{const g=its.filter(x=>x.gcat===it.gcat),gc=counts(sid,g);return `<h3 class="gsub">${esc(it.gcat)}<span>〇 ${gc.ok} / ${g.length}</span></h3>`;})():"";
