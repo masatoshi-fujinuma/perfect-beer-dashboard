@@ -113,7 +113,7 @@ function header(active){
   const nav=[["index.html","トップ"],["checklist.html","店舗評価"],["person.html","個人評価"],["staffing.html","配置"],["manual.html","マニュアル"]].concat(isGlobal("admin")?[["admin.html","管理"]]:[]);
   const roleTxt=[...new Set(ctx.roles.map(r=>(r.store_name?r.store_name+"・":"全社・")+ROLE_JA[r.role]))].join("／");
   return `
-  <header class="top"><div class="sun" aria-hidden="true"><img src="img/sun.png" alt=""></div><div class="eyebrow">BY PERFECT BEER<sup>®</sup>・PERFECT BEER STYLE</div><h1><span class="hash">#</span>${esc(TITLE[active]||"PERFECT BEER STYLE")}</h1><p class="lede">もう1杯飲みたくなるビール × また明日も来たいと思える接客</p></header>
+  <header class="top"><div class="sun" aria-hidden="true"><img src="img/sun.png" alt=""></div><div class="eyebrow">BY PERFECT BEER<sup>®</sup>・PERFECT BEER STYLE</div><h1><span class="hash">#</span>${esc(TITLE[active]||"PERFECT BEER STYLE")}</h1><p class="mission">最高のビール体験で、人生をもっと豊かに。</p><p class="lede">もう1杯飲みたくなるビール × また明日も来たいと思える接客</p></header>
   <div class="bar"><span class="me" data-me><span class="av">${esc((ctx.name||"?").slice(0,1))}</span>${esc(ctx.name)}<small>${esc(roleTxt)}</small></span>
     <nav class="links">${nav.map(([h,l])=>`<a href="${h}"${h===active?' aria-current="page"':""}>${l}</a>`).join("")}</nav>
     ${isShared()?`<button class="chip" id="pbSwitch">利用者を切り替える</button>`:""}<button class="chip" id="pbLogout">ログアウト</button></div>`;
