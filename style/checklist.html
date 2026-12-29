@@ -37,6 +37,9 @@ async function render(){ const my=++renderSeq;
     const rk=await PB.rpc("store_ranking",{p_month:month});
     body+=`<h2><span class="t">${mLabel(month)}の全店ランキング（MG確定点のみ）</span></h2><div class="grid" data-ranking>${rk.map(r=>`<div class="oc${r.score===null?" pending":""}" data-store="${r.store_id}"><span class="rk">${r.rank?r.rank+"位":"−"}</span><span class="nm">${esc(r.store_name)}${r.is_fc?"（FC）":""}</span><span class="sc">${r.score===null?(r.version?"保留":"確認中"):Number(r.score).toFixed(1)}</span><span class="sub">${r.score===null?(r.version?"MG確定済み・点数保留":"MG未確定（0点にはしません）"):"第"+r.version+"版で確定"}${r.prev_score!=null?"・前月 "+Number(r.prev_score).toFixed(1):""}</span></div>`).join("")}</div>
       <p class="note">全員に見えるのは確定点・順位・対象月・前月比だけです。個人名・評価メモ・他店の明細は含みません。</p>`;
+    const pa=(await PB.rpc("store_partial_all",{p_month:month})).sort((a,b)=>(b.with_provisional??-1)-(a.with_provisional??-1)||a.sort-b.sort);
+    body+=`<h2><span class="t">${mLabel(month)}の暫定点（入力済みの範囲・参考）</span></h2><div class="grid" data-partial>${pa.map(r=>`<div class="oc" data-store="${r.store_id}"><span class="rk"></span><span class="nm">${esc(r.store_name)}${r.is_fc?"（FC）":""}</span><span class="sc">${r.with_provisional==null?"−":Number(r.with_provisional).toFixed(1)}</span><span class="sub">入力 ${r.with_provisional_n}/${r.applicable}項目（うち確定 ${r.confirmed_n}・確定分だけなら ${r.confirmed==null?"−":Number(r.confirmed).toFixed(1)}点）</span></div>`).join("")||'<p class="note">まだ入力がありません。</p>'}</div>
+      <p class="note">暫定点は、入力済みの項目だけで分野ごとに計算し、100点満点に換算した参考の点です。前のチェック表から入れた仮回答も含みます。確定点（ランキング）とは別で、月次確定には使いません。</p>`;
   }
   if(tab==="owner"){
     const os=await PB.rpc("owner_stores",{p_month:month});
@@ -48,12 +51,13 @@ async function render(){ const my=++renderSeq;
       const rows=(await PB.select("style_answers",`store_id=eq.${sid}`)).filter(r=>r.month<=month);
       const mg=await PB.select("style_mg",`store_id=eq.${sid}`);
       const ms=await PB.rpc("month_status",{p_store:sid,p_month:month});
+      const ps=await PB.rpc("store_partial_score",{p_store:sid,p_month:month}); const f1=v=>v==null?"−":Number(v).toFixed(1);
       const edit=PB.can(sid,["manager","owner_proxy"]), isMg=PB.can(sid,["mg"]), st=STORES.find(s=>s.id===sid);
       const roles=PB.rolesAt(sid).map(r=>PB.ROLE_JA[r]).join("・")||"権限なし";
       const blocked=ms.unanswered+ms.provisional+ms.na_pending+ms.mg_reason_missing+ms.all_na_category;
       body+=`<div class="row" style="margin-top:12px"><select id="storeSel">${mine.map(s=>`<option value="${s.id}"${s.id===sid?" selected":""}>${esc(s.name)}${s.is_fc?"（FC）":""}</option>`).join("")}</select>
         <span class="editing" data-editing>${edit?"編集中":"閲覧中"}：${esc(st.name)}・${mLabel(month)}（${esc(roles)}）</span>${isMg?`<button class="chip" id="mgT" aria-pressed="${mgMode}">MG確認モード</button>`:""}</div>
-        <div class="withmascot"><div><div class="scorebar" data-scores><span>店長点 <b data-score-store>${ms.score_store??"保留"}</b></span><span>MG点 <b data-score-mg>${ms.score_mg??"保留"}</b></span><span class="note">前月から引継ぎ ${ms.carried}件・MG差分 ${ms.diff}件・${ms.reviews.length?"確定 第"+ms.reviews[0].version+"版":"未確定"}</span></div></div><div class="mascot" data-mascot>${(()=>{const sc=ms.score_store; const [im,t]=sc==null?["roll","まだ点数が出ていません"]:sc>=80?["heart","いい感じ！この調子でキープ"]:sc>=40?["drink","あと少し。×の項目から手をつけよう"]:["beerhead","できていない項目が多め。今日の1つを決めよう"]; return `<img src="img/${im}.png" alt="" title="${t}">`;})()}</div></div>
+        <div class="withmascot"><div><div class="scorebar" data-scores><span>店長点 <b data-score-store>${ms.score_store??"保留"}</b></span><span>MG点 <b data-score-mg>${ms.score_mg??"保留"}</b></span><span>暫定点 <b data-score-partial>${f1(ps.with_provisional)}</b><small class="note">（入力 ${ps.with_provisional_n}/${ps.applicable}項目・確定分だけなら ${f1(ps.confirmed)}点）</small></span><span class="note">前月から引継ぎ ${ms.carried}件・MG差分 ${ms.diff}件・${ms.reviews.length?"確定 第"+ms.reviews[0].version+"版":"未確定"}</span></div></div><div class="mascot" data-mascot>${(()=>{const sc=ms.score_store??ps.with_provisional; const [im,t]=sc==null?["roll","まだ点数が出ていません"]:sc>=80?["heart","いい感じ！この調子でキープ"]:sc>=40?["drink","あと少し。×の項目から手をつけよう"]:["beerhead","できていない項目が多め。今日の1つを決めよう"]; return `<img src="img/${im}.png" alt="" title="${t}">`;})()}</div></div>
         <div class="blk${blocked?"":" okk"}" data-blockers='${JSON.stringify({unanswered:ms.unanswered,provisional:ms.provisional,na_pending:ms.na_pending,mg_reason_missing:ms.mg_reason_missing,all_na_category:ms.all_na_category})}'>
           ${blocked?`<b>この月はまだ確定できません</b>：${[["unanswered","未回答"],["provisional","未確認の仮回答"],["na_pending","未承認の対象外申請"],["mg_reason_missing","MG修正理由の未入力"],["all_na_category","分野全体が対象外"]].filter(([k])=>ms[k]).map(([k,l])=>`${l} ${ms[k]}件`).join("・")}
             <div class="note">${ms.blocked_items.slice(0,12).map(b=>`No.${nn(b.no)}（${WHY[b.why]||b.why}）`).join("、")}${ms.blocked_items.length>12?" ほか":""}</div>`:`<b>確定できる状態です</b>`}
