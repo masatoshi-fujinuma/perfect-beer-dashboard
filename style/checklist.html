@@ -26,8 +26,10 @@ function effective(rows,no){ const own=rows.find(r=>r.item_no===no&&r.month===mo
   const prev=rows.filter(r=>r.item_no===no&&r.month<month&&r.status).sort((a,b)=>a.month<b.month?1:-1)[0]; return prev?Object.assign({},prev,{carried:true}):null; }
 
 let renderSeq=0; // 通信が遅いとき、古い描画が新しい画面（入力中のフォームなど）を上書きしないようにする
+// 全スタッフが全店舗を見られる。最初は自分の店舗（店長なら担当店）を開き、選び直した店舗はそのまま保つ
+function pickStore(){ const pick=PB.curStore(STORES), own=PB.myStores(STORES); return (own.length&&pick===STORES[0].id&&!own.some(s=>s.id===pick))?PB.curStore(own):pick; }
 async function render(){ const my=++renderSeq;
-  const app=document.getElementById("app"); const mine=PB.myStores(STORES); const sid=PB.curStore(mine);
+  const app=document.getElementById("app"); const mine=STORES, sid=pickStore();
   const owner=C.roles.some(r=>r.role==="owner");
   let body=`<div class="row" style="margin-top:12px"><button class="chip" data-tab="rank" aria-pressed="${tab==="rank"}">全店ランキング</button><button class="chip" data-tab="store" aria-pressed="${tab==="store"}">店舗評価</button>${owner?`<button class="chip" data-tab="owner" aria-pressed="${tab==="owner"}">経営店舗一覧</button>`:""}
     <label class="note">対象月 <select id="monthSel">${months().map(m=>`<option value="${m}"${m===month?" selected":""}>${mLabel(m)}</option>`).join("")}</select></label></div>`;
@@ -93,7 +95,7 @@ async function saveAnswer(sid,no,patch){
 document.addEventListener("click",async e=>{
   const t=e.target.closest("[data-tab]"); if(t){tab=t.dataset.tab;msgText="";render();return;}
   if(e.target.id==="mgT"){mgMode=!mgMode;mgOpen=null;render();return;}
-  const mine=PB.myStores(STORES), sid=PB.curStore(mine);
+  const mine=STORES, sid=pickStore();
   try{
     const mk=e.target.closest(".mk[data-m]"); if(mk&&!mk.disabled){ const it=mk.closest(".item"), no=+it.dataset.no, m=mk.dataset.m;
       if(m==="na"){ naOpen=no; render(); setTimeout(()=>{const el=document.getElementById("naReason"); if(el) el.focus();},30); return; }
