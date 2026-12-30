@@ -102,3 +102,10 @@ details.hist li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;color
 .item .foot input{flex:1;min-width:160px;font:inherit;border:2px solid var(--hair);border-radius:10px;padding:4px 8px;background:var(--bg);color:var(--ink)}
 .item details{grid-column:1/-1}
 .back{margin:8px 0}
+/* 絞り込み（前のチェック表と同じ並び） */
+.pbar{display:grid;gap:8px;margin:16px 0 6px}
+.pbar .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pbar input[type=search]{flex:1 1 260px;font:inherit;border:var(--bw) solid var(--line);border-radius:999px;padding:6px 16px;background:var(--surface);color:var(--ink)}
+.pbar .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
+.pbar .chip{white-space:nowrap;flex:none}.pbar .chip small{color:var(--muted);font-weight:700;margin-left:2px}
+.pbar .chip[aria-pressed="true"] small{color:#111}
