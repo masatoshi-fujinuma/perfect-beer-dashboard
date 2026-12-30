@@ -1,0 +1,38 @@
+<!doctype html><html lang="ja"><head><meta name="robots" content="noindex"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>管理｜PERFECT BEER STYLE</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Montserrat:wght@800;900&display=swap"><link rel="stylesheet" href="pb.css?v=next1"></head>
+<body><div class="wrap" id="app"></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script><script src="config.js?v=next1"></script><script src="pbauth.js?v=next1"></script><script>
+let C, openMem="";
+async function render(){
+  if(!PB.isGlobal("admin")){ document.getElementById("app").innerHTML=PB.header("admin.html")+`<p class="err" data-denied>管理の権限がありません。</p>`; PB.wireHeader(); return; }
+  const staff=await PB.select("staff","order=staff_code"), ids=await PB.select("staff_identities","order=id"), mem=await PB.select("memberships","order=id"), leg=await PB.select("legacy_links","order=legacy_key"), stores=await PB.select("stores","order=sort,id");
+  const pend=ids.filter(i=>i.status==="pending"), today=new Date().toISOString().slice(0,10);
+  const live=id=>mem.filter(m=>m.staff_id===id&&(!m.valid_to||m.valid_to>=today)&&m.valid_from<=today);
+  const sname=id=>id?((stores.find(x=>x.id===id)||{}).name||id):"全社";
+  let h=PB.header("admin.html");
+  h+=`<h2><span class="t">承認待ち</span></h2><div class="card" data-pending>${pend.length?pend.map(i=>{const s=staff.find(x=>x.id===i.staff_id);return `<div class="row"><b>${PB.esc(s.staff_code)} ${PB.esc(s.display_name)}</b><span class="note">LINE表示名「${PB.esc(i.line_display_name)}」（参考・照合には使わない）</span><button class="btn" data-approve="${s.id}">所属を確認して承認</button></div>`;}).join(""):"ありません"}</div>`;
+  h+=`<h2><span class="t">スタッフ</span></h2><div class="card"><table class="t" data-staffadm><thead><tr><th>社内ID</th><th>名前</th><th>状態</th><th>所属</th><th></th></tr></thead><tbody>${staff.map(s=>`<tr><td>${s.staff_code}</td><td>${PB.esc(s.display_name)}</td><td>${s.status}</td><td>${live(s.id).map(m=>sname(m.store_id)+"・"+PB.ROLE_JA[m.role]).join("、")||"<span class='note'>所属なし</span>"}</td>
+    <td><button class="chip" data-invite="${s.id}">招待リンク</button> <button class="chip" data-memedit="${s.id}" aria-expanded="${openMem===s.id}">所属を変える</button> <button class="chip" data-retire="${s.id}">退職</button></td></tr>
+    ${openMem===s.id?`<tr data-memrow="${s.id}"><td colspan="5"><div class="card" style="margin:4px 0">
+      <b>${PB.esc(s.display_name)} の所属</b>
+      <div>${live(s.id).map(m=>`<span class="chip" style="cursor:default">${PB.esc(sname(m.store_id))}・${PB.ROLE_JA[m.role]} <button class="linkbtn" data-endmem="${m.id}" aria-label="${PB.esc(sname(m.store_id))}・${PB.ROLE_JA[m.role]}を外す">外す</button></span>`).join(" ")||"所属なし"}</div>
+      <div class="row" style="margin-top:6px"><select id="memStore" aria-label="店舗"><option value="">全社（本部MG・本部管理者・時給承認のみ）</option>${stores.filter(x=>!x.is_fc).map(x=>`<option value="${x.id}">${PB.esc(x.name)}</option>`).join("")}<optgroup label="FC">${stores.filter(x=>x.is_fc).map(x=>`<option value="${x.id}">${PB.esc(x.name)}</option>`).join("")}</optgroup></select>
+        <select id="memRole" aria-label="役割">${["staff","manager","owner","owner_proxy","mg","admin","wage_approver"].map(r=>`<option value="${r}">${PB.ROLE_JA[r]}</option>`).join("")}</select>
+        <button class="btn" data-addmem="${s.id}">所属を追加</button></div>
+      <p class="note">異動は、新しい店舗を追加してから元の店舗を「外す」で終わらせてください。外した所属は記録に残ります。</p></div></td></tr>`:""}`).join("")}</tbody></table><div id="inv" class="note" data-invite-out></div></div>`;
+  h+=`<h2><span class="t">旧チェック表の名前との照合</span></h2><div class="card"><p class="note">旧チェック表の記録者名は当時の自己申告です。名前が同じでも自動では統合せず、人が確認して確定します。確定しても旧記録は「本人確認済み」には変わりません。</p>
+    <table class="t" data-legacy><thead><tr><th>旧店舗・旧名</th><th>記録数</th><th>候補</th><th>状態</th><th></th></tr></thead><tbody>${leg.map(l=>`<tr><td>${PB.esc(l.legacy_store)}・${PB.esc(l.legacy_name)}</td><td>${l.record_count}</td><td>${PB.esc((staff.find(s=>s.id===l.staff_id)||{}).display_name||"−")}</td><td>${l.status}${l.note?"（"+PB.esc(l.note)+"）":""}</td><td>${l.status==="candidate"?`<button class="chip" data-link="${PB.esc(l.legacy_key)}" data-staff="${l.staff_id}">本人と確認して確定</button>`:""}</td></tr>`).join("")}</tbody></table></div>`;
+  document.getElementById("app").innerHTML=h+`<p class="note" id="msg" data-msg></p>`; PB.wireHeader();
+}
+document.addEventListener("click",async e=>{
+  const msg=t=>document.getElementById("msg").textContent=t;
+  try{
+    const a=e.target.closest("[data-approve]"); if(a){ await PB.rpc("admin_approve",{p_staff:a.dataset.approve}); render(); }
+    const i=e.target.closest("[data-invite]"); if(i){ const t=await PB.rpc("admin_create_invite",{p_staff:i.dataset.invite,p_hours:72}); const u=new URL("login.html",location.href); u.searchParams.set("invite",t); const out=document.getElementById("inv"), link=document.createElement("a"); link.href=u.href; link.textContent=u.href; link.dataset.inviteLink=""; link.style.overflowWrap="anywhere"; out.textContent="招待リンク（72時間・1回限り。本人にだけ渡してください）："; out.append(link); }
+    const r=e.target.closest("[data-retire]"); if(r){ const nm=r.closest("tr").children[1].innerText; if(!confirm(nm+" さんを退職扱いにしますか？ ログインできなくなります（記録は残ります）")) return; await PB.rpc("admin_retire",{p_staff:r.dataset.retire}); render(); }
+    const me=e.target.closest("[data-memedit]"); if(me){ openMem=openMem===me.dataset.memedit?"":me.dataset.memedit; render(); }
+    const am=e.target.closest("[data-addmem]"); if(am){ const st=document.getElementById("memStore").value||null, ro=document.getElementById("memRole").value; const r=await PB.rpc("admin_add_membership",{p_staff:am.dataset.addmem,p_store:st,p_role:ro}); msg(r==="already"?"その所属はすでにあります":"所属を追加しました"); render(); }
+    const en=e.target.closest("[data-endmem]"); if(en){ await PB.rpc("admin_end_membership",{p_membership:+en.dataset.endmem}); msg("所属を外しました（記録は残ります）"); render(); }
+    const l=e.target.closest("[data-link]"); if(l){ await PB.rpc("admin_link_legacy",{p_key:l.dataset.link,p_staff:l.dataset.staff,p_status:"confirmed",p_note:"管理画面で本人確認"}); render(); }
+  }catch(err){ msg("できません："+err.message); }
+});
+(async()=>{ C=await PB.require(); if(!C) return; render(); })();
+</script></body></html>

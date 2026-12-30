@@ -1,0 +1,31 @@
+<!doctype html><html lang="ja"><head><meta name="robots" content="noindex"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>評価の記録・時給｜PERFECT BEER STYLE</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Montserrat:wght@800;900&display=swap"><link rel="stylesheet" href="pb.css?v=next1"></head>
+<body><div class="wrap" id="app"></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script><script src="config.js?v=next1"></script><script src="pbauth.js?v=next1"></script><script>
+let C;
+async function render(){
+  const evals=await PB.select("person_evals","order=at.desc"), staff=await PB.select("staff","order=staff_code"), wages=await PB.select("wage_changes","order=id"), mem=await PB.select("memberships","select=*");
+  const stores=await PB.select("stores","select=*&order=sort,id");
+  const isFcOnly=!C.roles.some(r=>r.store_id&&!r.is_fc)&&C.roles.some(r=>r.is_fc);
+  const name=id=>(staff.find(s=>s.id===id)||{}).display_name||"（表示できない人）";
+  const mine=evals.filter(e=>e.staff_id===C.staff_id), others=staff.filter(s=>s.id!==C.staff_id);
+  const managed=others.filter(s=>mem.some(m=>m.staff_id===s.id&&PB.can(m.store_id,["manager","mg"])));
+  const directOf=id=>mem.some(m=>m.staff_id===id&&m.store_id&&!(stores.find(x=>x.id===m.store_id)||{}).is_fc);
+  let h=PB.header("person.html")+`<h2><span class="t">自分の評価</span></h2><div class="card" data-mine><table class="t"><thead><tr><th>月</th><th>種類</th><th>LV</th><th>コメント</th><th>記録した人</th></tr></thead><tbody>${mine.map(e=>`<tr><td>${e.month}</td><td>${{self:"自己評価",manager:"店長評価",mg:"MG確認"}[e.kind]}</td><td>${e.lv??""}</td><td>${PB.esc(e.comment)}</td><td>${PB.esc(e.by_staff===C.staff_id?"本人":name(e.by_staff))}</td></tr>`).join("")||'<tr><td colspan="5">まだありません</td></tr>'}</tbody></table>
+    <div class="row"><input type="text" id="selfC" placeholder="自己評価のコメント" style="flex:1"><button class="btn" id="selfB">自己評価を記録</button></div></div>`;
+  h+=`<p class="note" data-visible-evals>このページで見える他の人の評価：${evals.filter(e=>e.staff_id!==C.staff_id).length}件（権限のない人の評価は届きません）</p>`;
+  if(managed.length) h+=`<h2><span class="t">スタッフを評価する</span></h2>${managed.map(s=>`<div class="card" data-target="${s.id}"><b>${PB.esc(s.display_name)}</b>（${PB.esc(mem.filter(m=>m.staff_id===s.id).map(m=>m.store_id).join("・"))}）
+    <div class="row"><input type="text" placeholder="店長評価のコメント" class="mc" style="flex:1"><button class="btn ghost" data-eval="${s.id}">店長評価を記録</button>
+    ${directOf(s.id)?`<button class="btn ghost" data-wage="${s.id}">時給の変更を提案（LV+1・+20円）</button>`:`<span class="note">FCのため時給機能は対象外</span>`}</div></div>`).join("")}`;
+  h+=`<h2><span class="t">時給（直営のみ）</span></h2><div class="card" data-wages>${isFcOnly?"FCは時給機能の対象外です。":(wages.length?`<table class="t"><thead><tr><th>対象</th><th>LV</th><th>差額</th><th>適用月</th><th>状態</th><th></th></tr></thead><tbody>${wages.map(w=>`<tr><td>${PB.esc(name(w.staff_id))}</td><td>${w.from_lv}→${w.to_lv}</td><td>+${w.delta_yen}円</td><td>${w.effective_month}</td><td>${{proposed:"承認待ち",approved:"承認済み",rejected:"却下"}[w.status]}</td><td>${w.status==="proposed"&&PB.isGlobal("wage_approver")?`<button class="btn ghost" data-approve="${w.id}">承認</button>`:""}</td></tr>`).join("")}</tbody></table>`:"表示できる時給の変更はありません。")}<p class="note">時給は試算のみで、実際の給与には自動で反映しません。本人や提案者は承認できません。</p></div>`;
+  document.getElementById("app").innerHTML=h+`<p class="note" id="msg" data-msg></p>`; PB.wireHeader();
+}
+document.addEventListener("click",async e=>{
+  const msg=t=>document.getElementById("msg").textContent=t;
+  try{
+    if(e.target.id==="selfB"){ await PB.insert("person_evals",{staff_id:C.staff_id,month:"2027-01",kind:"self",comment:document.getElementById("selfC").value,by_staff:C.staff_id}); render(); }
+    const ev=e.target.closest("[data-eval]"); if(ev){ await PB.insert("person_evals",{staff_id:ev.dataset.eval,month:"2027-01",kind:"manager",comment:ev.parentNode.querySelector(".mc").value,by_staff:C.staff_id}); render(); }
+    const wg=e.target.closest("[data-wage]"); if(wg){ await PB.insert("wage_changes",{staff_id:wg.dataset.wage,from_lv:2,to_lv:3,delta_yen:20,effective_month:"2027-02",proposed_by:C.staff_id}); render(); }
+    const ap=e.target.closest("[data-approve]"); if(ap){ const r=await PB.rpc("approve_wage",{p_id:+ap.dataset.approve}); msg("承認："+r); render(); }
+  }catch(err){ msg("できません："+err.message); }
+});
+(async()=>{ C=await PB.require(); if(!C) return; render(); })();
+</script></body></html>

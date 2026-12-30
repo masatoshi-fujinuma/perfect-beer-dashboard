@@ -1,0 +1,108 @@
+<!doctype html><html lang="ja"><head><meta name="robots" content="noindex"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>個人評価｜PERFECT BEER STYLE</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Montserrat:wght@800;900&display=swap"><link rel="stylesheet" href="pb.css?v=next1"><link rel="stylesheet" href="person.css?v=next1"></head>
+<body><div class="wrap" id="app"></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script><script src="config.js?v=next1"></script><script src="pbauth.js?v=next1"></script><script src="pcore.js?v=next1"></script>
+<script>
+// 個人評価：全スタッフが全員分を見られる。記入できるのは本人と、その人の店舗の店長・本部（データベースの権限でも同じ制限）
+let C, ROSTER=[], view={filter:"", person:"", q:"", f:"", lv:"", g:""};
+const MYKEY="pb-person-filter";
+async function loadAll(){
+  STORES=(await PB.select("stores","select=*&order=sort,id")).map(s=>({id:s.id,name:s.name,fc:s.is_fc}));
+  ROSTER=await PB.rpc("person_roster");
+  members=ROSTER.filter(r=>r.store_id).map(r=>({name:r.display_name,store:r.store_id,staff_id:r.staff_id,can_edit:r.can_edit,status:r.status}));
+  const nameOf=id=>(ROSTER.find(r=>r.staff_id===id)||{}).display_name||"";
+  const rows=[], q=o=>PB.select("person_checks",`select=staff_id,item_id,status,note,hist,source,by_staff,at&order=staff_id,item_id&limit=1000&offset=${o}`);
+  for(let off=0;;off+=4000){ const ps=await Promise.all([0,1000,2000,3000].map(d=>q(off+d))); ps.forEach(j=>rows.push(...j)); if(ps.some(j=>j.length<1000)) break; } // 4ページずつ並べて取得
+  const sidOf={}; members.forEach(m=>(sidOf[m.staff_id]=sidOf[m.staff_id]||[]).push(pid(m))); // 複数店舗に所属する人は、どの店舗のシートにも同じ記録を出す
+  checks={}; rows.forEach(r=>{ const v={status:r.status,note:r.note,at:r.at,hist:Array.isArray(r.hist)?r.hist:[],by:nameOf(r.by_staff)||(r.source&&r.source.old_by_self_declared)||""};
+    (sidOf[r.staff_id]||[]).forEach(sid=>{ checks[key(r.item_id,sid)]=v; }); });
+  carryOver(checks); revampCarry(checks);
+}
+const storeLabel=id=>{const s=STORES.find(x=>x.id===id);return s?s.name+(s.fc?"（FC）":""):"";};
+const fmtDT=iso=>{if(!iso)return"";const d=new Date(iso);return (d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");};
+const MARKS={ok:"〇",ng:"×"};
+function filterOpts(){
+  const g=[["__direct","全スタッフ（直営）"],["__fc","全スタッフ（FC）"]];
+  return `<select id="pf" aria-label="表示するスタッフ">${g.map(([v,t])=>`<option value="${v}"${view.filter===v?" selected":""}>${t}</option>`).join("")}
+    ${[["直営",STORES.filter(s=>!s.fc)],["FC",STORES.filter(s=>s.fc)]].map(([n,ss])=>`<optgroup label="${n}">${ss.filter(s=>members.some(m=>m.store===s.id)).map(s=>`<option value="${s.id}"${view.filter===s.id?" selected":""}>${esc(s.name)}</option>`).join("")}</optgroup>`).join("")}</select>`;
+}
+function overview(){
+  const f=view.filter, order=id=>{const i=STORES.findIndex(s=>s.id===id);return i<0?999:i;};
+  const ms=members.filter(m=>{const s=STORES.find(x=>x.id===m.store); if(!s) return false; return f==="__direct"?!s.fc:f==="__fc"?s.fc:m.store===f;})
+    .map(m=>{const sid=pid(m),its=poolItems(sid).filter(x=>x.lv>0),ok=its.filter(x=>checks[key(x.id,sid)]?.status==="ok").length;return [m,its.length?ok/its.length:0];})
+    .sort((x,y)=>y[1]-x[1]||order(x[0].store)-order(y[0].store)||x[0].name.localeCompare(y[0].name,"ja")).map(x=>x[0]); // ％が高い順
+  const all=f.startsWith("__");
+  return `<h2><span class="t">スタッフ個人の評価</span></h2><div class="pfil">${filterOpts()}<span class="pnote" data-count>${all?"全スタッフ "+ms.length+"人":storeLabel(f)+"のスタッフ "+ms.length+"人"}／〇の割合が高い順／タップで評価シートを開く</span></div>
+  <div class="ovgrid" data-overview>${ms.map(m=>{const sid=pid(m);const its=poolItems(sid).filter(x=>x.lv>0);const c=counts(sid,its);const L=lvInfo(m);
+    return cardHtml(m.staff_id,m.name,(L.reached?"LV"+L.reached:"研修生")+"・行動"+L.actPct+"%"+(all?"・"+((STORES.find(s=>s.id===m.store)||{}).name||""):"")+(m.status!=="active"?"・未ログイン":""),c,its.length,false,"data-p",gBadges(sid,its));}).join("")||'<p class="pnote"><img src="img/roll.png" alt="" style="width:80px;display:block">この店舗のスタッフはまだいません。</p>'}</div>
+  <p class="pnote"><a href="evals.html">評価の記録・時給</a>（月ごとの評価コメント・時給の提案と承認）</p>`;
+}
+function sheet(m){
+  const sid=pid(m), all=poolItems(sid), sk=all.filter(x=>x.lv>0), L=lvInfo(m), dis=m.can_edit?"":" disabled";
+  let h=`<p class="back"><button class="btn ghost" id="backB">← スタッフ一覧へ</button></p>
+  <div class="psum withmascot" data-sheet="${m.staff_id}"><div><div class="sumhead"><span class="storename">${esc(m.name)}<small class="pstore">${esc(storeName(m.store))}・${SHEETNAME[sheetOf(m)]}</small></span><span class="score lvbig${L.reached?"":" trainee"}" data-lv>${L.reached?"LV"+L.reached:"研修生"}<small>${L.reached?"到達":""}</small></span></div>
+    <div class="cheer">${L.next?(L.reached?`LV${L.next}まで あと${L.left}項目`:`LV1の項目が全部〇でLV1に昇格！ あと${L.left}項目`):"全レベル到達！"}</div>
+    <div class="lvsteps">${[1,2,3,4,5].map(n=>{const a=sk.filter(x=>x.lv===n), ok=a.filter(x=>checks[key(x.id,sid)]?.status==="ok").length;return `<span class="lvs${n<=L.reached?" on":""}"><b>LV${n}</b><i style="width:${a.length?ok/a.length*100:0}%"></i><small>${ok}/${a.length}</small></span>`;}).join("")}</div>
+    <div class="legend"><span>シート全体 〇<b>${L.ok}</b> / ${L.total}</span><span>毎日の行動 <b>${L.actPct}%</b>（〇${L.actOk}・×${L.actNg}）</span></div>
+    <div class="gbwrap"><small>カテゴリー別バッジ（80%銅・90%銀・100%金）</small>${gBadges(sid,sk,true)}</div>
+    <p class="pnote" data-edit="${m.can_edit}">${m.can_edit?"あなたはこのシートに記入できます。":"このシートは見るだけです（記入できるのは本人と、その店舗の店長・本部）。"}</p></div>
+    <div class="mascot"><img src="img/${L.reached>=3?"heart":L.reached>=1?"drink":"roll"}.png" alt=""></div></div>`;
+  const chip=(attr,val,label,n,on)=>`<button class="chip" ${attr}="${esc(val)}" aria-pressed="${on}">${esc(label)}${n!=null?` <small>${n}</small>`:""}</button>`;
+  h+=`<div class="pbar" data-filters><div class="row"><input type="search" id="pq" placeholder="キーワードで絞り込み" value="${esc(view.q)}">
+      ${chip("data-pf","none","未入力だけ",null,view.f==="none")}${chip("data-pf","ng","×だけ",null,view.f==="ng")}${chip("data-pf","rep","3回以上言われた指示",null,view.f==="rep")}</div>
+    <div class="chips">${chip("data-plv","","すべて",all.length,!view.lv)}${poolCats(sid).map(c=>{const n=all.filter(i=>i.cat===c).length;return n?chip("data-plv",c,c,n,view.lv===c):"";}).join("")}</div>
+    <div class="chips">${chip("data-pg","","全カテゴリー",null,!view.g)}${GCATS.map(g=>{const n=all.filter(i=>i.gcat===g).length;return n?chip("data-pg",g,g,n,view.g===g):"";}).join("")}</div></div>
+    <div id="plist">${sheetList(m)}</div>`;
+  return h;
+}
+function passes(it,sid){ const q=view.q.trim(), s=(checks[key(it.id,sid)]||{}).status||"";
+  if(q&&![it.text,it.detail,it.role,it.sub,it.origCat,it.gcat].some(x=>x&&String(x).includes(q))) return false;
+  if(view.f==="none"&&(s==="ok"||s==="ng")) return false; if(view.f==="ng"&&s!=="ng") return false; if(view.f==="rep"&&!((it.rep||0)>=3)) return false;
+  if(view.lv&&it.cat!==view.lv) return false; if(view.g&&it.gcat!==view.g) return false; return true; }
+function sheetList(m){
+  const sid=pid(m), all=poolItems(sid).filter(it=>passes(it,sid)), dis=m.can_edit?"":" disabled";
+  if(!all.length) return `<p class="pnote">条件に合う項目はありません。</p>`;
+  return poolCats(sid).map(cat=>{ const its=all.filter(i=>i.cat===cat); if(!its.length) return ""; const cc=counts(sid,its);
+    return `<section class="cat"><h2><span class="t">${esc(cat)}</span><span class="c">〇 ${cc.ok} / ${its.length}</span></h2>`+its.map((it,ix)=>{
+      const gh=it.gcat&&(ix===0||its[ix-1].gcat!==it.gcat)?(()=>{const g=its.filter(x=>x.gcat===it.gcat),gc=counts(sid,g);return `<h3 class="gsub">${esc(it.gcat)}<span>〇 ${gc.ok} / ${g.length}</span></h3>`;})():"";
+      const ck=checks[key(it.id,sid)]||{}, s=ck.status||"";
+      return gh+`<article class="item" data-st="${s}" data-id="${it.id}"><div><div class="txt">${esc(it.text)}</div>${it.skill?`<div class="sdef">${esc(it.detail)}</div>`:""}
+        <div class="meta">${it.act?`<span class="tag">毎日の行動｜${esc(it.origCat)}</span>`:`<span class="tag">${esc(it.role)}</span>${it.sub?`<span class="tag">${esc(it.sub)}</span>`:""}`}</div></div>
+        <div class="marks">${["ok","ng"].map(k=>`<button class="mk ${k}" data-m="${k}" aria-pressed="${s===k}" aria-label="${MARKS[k]}"${dis}>${MARKS[k]}</button>`).join("")}</div>
+        <div class="foot"><input type="text" data-note="${it.id}" placeholder="メモ（できていない理由・対策など）" value="${esc(ck.note||"")}"${dis}>${ck.at?`<span class="stamp">${fmtDT(ck.at)} 確認${ck.by?" "+esc(ck.by):""}${ck.carried?"（統合前の記録）":""}</span>`:""}</div>
+        ${ck.hist&&ck.hist.length?`<details class="hist"><summary>これまでの記録 ${ck.hist.length}件</summary><ol>${ck.hist.map(x=>`<li><span class="ht">${fmtDT(x.t)}</span>${x.b?`<span class="hb">${esc(x.b)}</span>`:""}<span class="hm ${x.s||"none"}">${x.s?(MARKS[x.s]||x.s):"未"}</span>${x.n?`<span class="hn">${esc(x.n)}</span>`:""}</li>`).join("")}</ol></details>`:""}</article>`;}).join("")+"</section>";}).join("");
+}
+function refreshList(){ const m=view.person&&members.find(x=>x.staff_id===view.person), el=document.getElementById("plist"); if(!m||!el) return; el.innerHTML=sheetList(m);
+  document.querySelectorAll("[data-pf]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.pf===view.f)); document.querySelectorAll("[data-plv]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.plv===view.lv)); document.querySelectorAll("[data-pg]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.pg===view.g)); }
+function render(){
+  const m=view.person&&members.find(x=>x.staff_id===view.person);
+  document.getElementById("app").innerHTML=PB.header("person.html")+(m?sheet(m):overview())+'<p class="note" id="msg" data-msg></p>'; PB.wireHeader();
+}
+async function save(m,itemId,patch){
+  const sid=pid(m), cur=checks[key(itemId,sid)]||{};
+  const row={staff_id:m.staff_id,item_id:itemId,status:patch.status??(cur.carried?cur.status:(cur.status||"")),note:patch.note??(cur.note||"")};
+  try{ const r=await PB.insert("person_checks",row,true); const x=Array.isArray(r)?r[0]:r;
+    const v={status:x.status,note:x.note,at:x.at,hist:x.hist||[],by:C.name||""}; members.filter(mm=>mm.staff_id===m.staff_id).forEach(mm=>{checks[key(itemId,pid(mm))]=v;}); render(); }
+  catch(e){ document.getElementById("msg").textContent="保存できません："+e.message; }
+}
+document.addEventListener("click",e=>{
+  const p=e.target.closest("[data-p]"); if(p){ view.person=p.getAttribute("data-p"); history.replaceState(null,"","?p="+view.person); render(); scrollTo(0,0); return; }
+  const fb=e.target.closest("[data-pf]"); if(fb){ view.f=view.f===fb.dataset.pf?"":fb.dataset.pf; refreshList(); return; }
+  const lb=e.target.closest("[data-plv]"); if(lb){ view.lv=lb.dataset.plv; refreshList(); return; }
+  const gb=e.target.closest("[data-pg]"); if(gb){ view.g=gb.dataset.pg; refreshList(); return; }
+  if(e.target.id==="backB"){ view.person=""; history.replaceState(null,"","person.html"); render(); return; }
+  const mk=e.target.closest("[data-m]"); if(mk&&!mk.disabled){ const m=members.find(x=>x.staff_id===view.person), id=mk.closest("[data-id]").dataset.id;
+    const cur=(checks[key(id,pid(m))]||{}).status||""; save(m,id,{status:cur===mk.dataset.m?"":mk.dataset.m}); }
+});
+document.addEventListener("input",e=>{ if(e.target.id==="pq"){ view.q=e.target.value; refreshList(); } });
+document.addEventListener("change",e=>{
+  if(e.target.id==="pf"){ view.filter=e.target.value; try{localStorage.setItem(MYKEY,view.filter);}catch(_){} render(); }
+  const n=e.target.closest("[data-note]"); if(n&&!n.disabled){ const m=members.find(x=>x.staff_id===view.person); save(m,n.dataset.note,{note:n.value.slice(0,1000)}); }
+});
+(async()=>{ C=await PB.require(); if(!C) return;
+  document.getElementById("app").innerHTML=PB.header("person.html")+'<p class="pnote">読み込み中…</p>'; PB.wireHeader();
+  await loadAll();
+  const mine=members.find(m=>m.staff_id===C.staff_id);
+  let saved=""; try{saved=localStorage.getItem(MYKEY)||"";}catch(_){}
+  view.filter=saved||(mine?mine.store:"__direct");
+  view.person=new URLSearchParams(location.search).get("p")||"";
+  render(); })();
+</script></body></html>
