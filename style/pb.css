@@ -94,7 +94,7 @@ h1.mission-big .mark{background:linear-gradient(transparent 58%,var(--yellow) 58
 .ncard:hover{transform:translateY(-2px)}
 .ncard small{display:block;font-weight:800;font-size:.72rem;color:var(--muted)}
 .ncard .big{font-family:var(--f-display);font-size:2.2rem;line-height:1.1;display:block;margin:4px 0}
-.ncard .bar2{height:10px;border:1.5px solid var(--line);border-radius:999px;overflow:hidden;margin-top:6px;background:var(--surface)}
+.ncard .bar2{display:block;height:10px;border:1.5px solid var(--line);border-radius:999px;overflow:hidden;margin-top:6px;background:var(--surface)}
 .ncard .bar2 i{display:block;height:100%;background:var(--yellow)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:8px 0 18px}
 .tile{position:relative;display:block;border:var(--bw) solid var(--line);border-radius:18px;padding:16px 16px 14px;background:var(--surface);text-decoration:none;color:inherit;min-height:120px;overflow:hidden;transition:transform .15s ease,background .15s ease}
