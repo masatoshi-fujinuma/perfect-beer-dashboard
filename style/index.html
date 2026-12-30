@@ -1,5 +1,5 @@
-<!doctype html><html lang="ja"><head><meta name="robots" content="noindex"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PERFECT BEER STYLE</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Montserrat:wght@800;900&display=swap"><link rel="stylesheet" href="pb.css?v=20261230e"></head>
-<body><div class="wrap" id="app"></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script><script src="config.js?v=20261230e"></script><script src="pbauth.js?v=20261230e"></script><script src="pcore.js?v=20261230e"></script><script>
+<!doctype html><html lang="ja"><head><meta name="robots" content="noindex"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PERFECT BEER STYLE</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Montserrat:wght@800;900&display=swap"><link rel="stylesheet" href="pb.css?v=20261230f"></head>
+<body><div class="wrap" id="app"></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script><script src="config.js?v=20261230f"></script><script src="pbauth.js?v=20261230f"></script><script src="pcore.js?v=20261230f"></script><script>
 (async()=>{ const c=await PB.require(); if(!c) return;
  const a=document.getElementById("app"), esc=PB.esc;
  const ym=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"), month=ym(new Date())>"2027-01"?ym(new Date()):"2027-01";
@@ -15,7 +15,7 @@
  <div class="tiles"><a class="tile" href="checklist.html"><b>店舗評価</b><span>お店の〇×と暫定点、全店一覧</span><img src="img/beerhead.png" alt=""></a><a class="tile" href="person.html"><b>個人評価</b><span>自分のLVと、次にやること</span><img src="img/drink.png" alt=""></a><a class="tile" href="staffing.html"><b>配置</b><span>どのお店に誰がいるか</span><img src="img/roll.png" alt=""></a><a class="tile" href="manual.html"><b>マニュアル</b><span>全スタッフ共通のやり方</span><img src="img/heart.png" alt=""></a></div>`;
   PB.wireHeader(); };
  draw("");
- const cards=[];
+ const cards=[], tips=[];
  try{ // 個人のLV（個人評価と同じ計算）
    const mine=c.roles.filter(r=>r.store_id&&r.role==="staff"); const st=mine[0]||c.roles.find(r=>r.store_id);
    if(st){ STORES=await PB.select("stores","select=*&order=sort,id"); STORES.forEach(x=>x.fc=x.is_fc);
@@ -23,14 +23,26 @@
      const rows=await PB.select("person_checks",`select=item_id,status,at&staff_id=eq.${c.staff_id}&limit=1000`); checks={};
      rows.forEach(r=>{checks[key(r.item_id,pid(members[0]))]={status:r.status,at:r.at};}); carryOver(checks); revampCarry(checks);
      const L=lvInfo(members[0]), sk=poolItems(pid(members[0])).filter(x=>x.lv>0), nx=L.next?sk.filter(x=>x.lv<=L.next):[], done=nx.filter(x=>checks[key(x.id,pid(members[0]))]?.status==="ok").length;
+     const sid0=pid(members[0]), stOf=x=>(checks[key(x.id,sid0)]||{}).status, short=t=>{t=String(t||"").replace(/（[^）]*）/g,""); return t.length>26?t.slice(0,25)+"…":t;};
+     if(L.next&&L.left<=5) tips.push(`LV${L.next}まで あと${L.left}項目！ 今日いけるかも！`);
+     const todo=sk.filter(x=>x.lv<=(L.next||5)&&stOf(x)!=="ok"); for(let k=0;k<3&&todo.length;k++){ const x=todo.splice(Math.floor(Math.random()*todo.length),1)[0]; tips.push(`今日のひとつ：「${short(x.text)}」をやってみよう！`); }
+     const ngs=sk.filter(x=>stOf(x)==="ng"); if(ngs.length){ const x=ngs[Math.floor(Math.random()*ngs.length)]; tips.push(`×だった「${short(x.text)}」、今日リベンジしよう！`); }
+     GCATS.forEach(g=>{ const a=sk.filter(x=>x.gcat===g); if(!a.length) return; const p=Math.floor(a.filter(x=>stOf(x)==="ok").length/a.length*100), nx=p>=100?0:p>=90?100:p>=80?90:80, nm=nx===100?"金":nx===90?"銀":"銅";
+       if(nx&&nx-p<=12) tips.push(`${g}はあと少しで${nm}バッジ！`); else if(p>=100) tips.push(`${g}は金バッジ！ さすが！ その調子！`); });
+     if(L.reached>=1) tips.push(`LV${L.reached}到達ずみ。後輩のお手本になろう！`);
      cards.push(`<a class="ncard" href="person.html?p=${c.staff_id}" data-mylv><small>あなたのレベル</small><span class="big">${L.reached?"LV"+L.reached:"研修生"}</span><small>${L.next?`LV${L.next}まで あと${L.left}項目`:"全レベル到達！"}</small>${L.next?`<span class="bar2"><i style="width:${nx.length?done/nx.length*100:0}%"></i></span>`:""}</a>`); }
  }catch(e){}
  try{ // 所属店の暫定点と順位
    const pa=(await PB.rpc("store_partial_all",{p_month:month})).filter(r=>r.with_provisional!=null).sort((x,y)=>y.with_provisional-x.with_provisional);
    const sid=(c.roles.find(r=>r.store_id&&r.role==="staff")||c.roles.find(r=>r.store_id)||{}).store_id, i=pa.findIndex(r=>r.store_id===sid);
-   if(i>=0){ const r=pa[i]; cards.push(`<a class="ncard" href="checklist.html" data-mystore><small>${esc(r.store_name)}の暫定点（${+month.slice(5)}月）</small><span class="big">${Number(r.with_provisional).toFixed(1)}</span><small>入力済み店舗の中で ${i+1}位 / ${pa.length}店</small></a>`); }
+   if(i>=0){ const r=pa[i]; tips.push(i===0?`${r.store_name}は今月の暫定トップ！ この勢いで！`:`${r.store_name}は今${i+1}位！ もう1杯の一言で上を目指そう！`); cards.push(`<a class="ncard" href="checklist.html" data-mystore><small>${esc(r.store_name)}の暫定点（${+month.slice(5)}月）</small><span class="big">${Number(r.with_provisional).toFixed(1)}</span><small>入力済み店舗の中で ${i+1}位 / ${pa.length}店</small></a>`); }
    else if(pa[0]) cards.push(`<a class="ncard" href="checklist.html"><small>今月の暫定点トップ</small><span class="big">${Number(pa[0].with_provisional).toFixed(1)}</span><small>${esc(pa[0].store_name)}</small></a>`);
  }catch(e){}
+ const BASE=["お客様の「もう1杯」は、あなたの一言から。","最高のビール体験は、2秒の笑顔から始まる。","今日の1杯が、誰かの人生をちょっと豊かにする。","グラスはピカピカ？ 気泡のないビールが最高の1杯。","お見送りまでが、最高のビール体験。","残り1割でおかわりを聞こう！","常連さんの名前、ひとり覚えてみよう！","楽しんで働く人のビールが、いちばんうまい。"];
+ const pool=tips.concat(tips,BASE); let last=-1; // 自分に合ったひとことを出やすくする
+ const showTip=()=>{ const el=document.getElementById("pbTip"); if(!el) return; let k; do{ k=Math.floor(Math.random()*pool.length); }while(pool.length>1&&k===last); last=k; el.textContent=pool[k]; el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); };
+ document.addEventListener("click",e=>{ if(e.target.id==="pbTip") showTip(); });
  draw(cards.join("")||`<div class="ncard"><small>まだ記録がありません</small><span class="big">START!</span><small>個人評価から始めよう</small></div>`);
+ showTip();
 })();
 </script></body></html>
