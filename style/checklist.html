@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="robots" content="noindex"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>店舗評価｜PERFECT BEER STYLE</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Montserrat:wght@800;900&display=swap"><link rel="stylesheet" href="pb.css?v=20261230c">
+<!doctype html><html lang="ja"><head><meta name="robots" content="noindex"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>店舗評価｜PERFECT BEER STYLE</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Montserrat:wght@800;900&display=swap"><link rel="stylesheet" href="pb.css?v=20261230d">
 <style>
 .tag{display:inline-block;font-size:.68rem;font-weight:800;border:1.5px solid var(--hair);border-radius:999px;padding:0 8px;margin:2px 4px 0 0;color:var(--muted)}
 .tag.warn{border-color:var(--pink);color:var(--pink)}.tag.carry{border-color:var(--line);color:var(--ink)}.tag.mg{background:var(--yellow-pale);color:#111;border-color:var(--line)}
@@ -8,6 +8,7 @@
 .blk{border:var(--bw) solid var(--pink);border-radius:12px;padding:8px 12px;margin:6px 0}
 .blk.okk{border-color:var(--line)}
 h3.cat{margin:18px 0 8px;font-size:.95rem}
+.blist a{color:inherit;font-weight:800}.item{scroll-margin-top:90px}
 .scorebar{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;margin:8px 0}.scorebar b{font-family:var(--f-en);font-size:1.4rem}
 .mxbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 4px}
 .mxbar input[type=search]{font:inherit;border:var(--bw) solid var(--line);border-radius:999px;padding:4px 14px;min-width:200px;background:var(--surface);color:var(--ink)}
@@ -29,7 +30,7 @@ h3.cat{margin:18px 0 8px;font-size:.95rem}
 [data-partial] .oc,[data-ranking] .oc{cursor:pointer}
 .legend{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:.72rem;color:var(--muted);font-weight:700}.legend .c{width:20px;height:20px;display:inline-grid;place-items:center;border-radius:50%;font-weight:800;margin-right:3px}
 </style></head>
-<body><div class="wrap" id="app"></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script><script src="config.js?v=20261230c"></script><script src="pbauth.js?v=20261230c"></script><script>
+<body><div class="wrap" id="app"></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script><script src="config.js?v=20261230d"></script><script src="pbauth.js?v=20261230d"></script><script>
 const M={ok:"〇",part:"△",ng:"×",na:"対象外"}, WHY={unanswered:"未回答",provisional:"未確認の仮回答",na_pending:"未承認の対象外申請",mg_reason_missing:"MG修正理由の未入力"};
 let MX=null, mxG="direct", mxQ="", mxF="", C, STORES=[], ITEMS=[], STAFF=[], tab="rank", mgMode=false, naOpen=null, mgOpen=null, msgText="";
 const ym=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
@@ -93,8 +94,10 @@ async function render(){ const my=++renderSeq;
         <div class="withmascot"><div><div class="scorebar" data-scores><span>店長点 <b data-score-store>${ms.score_store??"保留"}</b></span><span>MG点 <b data-score-mg>${ms.score_mg??"保留"}</b></span><span>暫定点 <b data-score-partial>${f1(ps.with_provisional)}</b><small class="note">（入力 ${ps.with_provisional_n}/${ps.applicable}項目・確定分だけなら ${f1(ps.confirmed)}点）</small></span><span class="note">前月から引継ぎ ${ms.carried}件・MG差分 ${ms.diff}件・${ms.reviews.length?"確定 第"+ms.reviews[0].version+"版":"未確定"}</span></div></div><div class="mascot" data-mascot>${(()=>{const sc=ms.score_store??ps.with_provisional; const [im,t]=sc==null?["roll","まだ点数が出ていません"]:sc>=80?["heart","いい感じ！この調子でキープ"]:sc>=40?["drink","あと少し。×の項目から手をつけよう"]:["beerhead","できていない項目が多め。今日の1つを決めよう"]; return `<img src="img/${im}.png" alt="" title="${t}">`;})()}</div></div>
         <div class="blk${blocked?"":" okk"}" data-blockers='${JSON.stringify({unanswered:ms.unanswered,provisional:ms.provisional,na_pending:ms.na_pending,mg_reason_missing:ms.mg_reason_missing,all_na_category:ms.all_na_category})}'>
           ${blocked?`<b>この月はまだ確定できません</b>：${[["unanswered","未回答"],["provisional","未確認の仮回答"],["na_pending","未承認の対象外申請"],["mg_reason_missing","MG修正理由の未入力"],["all_na_category","分野全体が対象外"]].filter(([k])=>ms[k]).map(([k,l])=>`${l} ${ms[k]}件`).join("・")}
-            <div class="note">${ms.blocked_items.slice(0,12).map(b=>`No.${nn(b.no)}（${WHY[b.why]||b.why}）`).join("、")}${ms.blocked_items.length>12?" ほか":""}</div>`:`<b>確定できる状態です</b>`}
-          ${ms.star_warn.length?`<div class="note">★必須で〇以外：${ms.star_warn.map(n=>"No."+nn(n)).join("、")}</div>`:""}</div>`;
+            ${(()=>{ const g={}; ms.blocked_items.forEach(b=>(g[b.why]=g[b.why]||[]).push(b.no));
+              return Object.keys(WHY).filter(k=>g[k]).map(k=>`<div class="note blist"><b>${WHY[k]}（${g[k].length}件）</b>：${g[k].map(n=>`<a href="#item-${n}">No.${nn(n)}</a>`).join("、")}</div>`).join(""); })()}`:`<b>確定できる状態です</b>`}
+          <div class="note">全${ITEMS.length}項目の内訳：確認済み ${ITEMS.length-ms.unanswered-ms.provisional-ms.na_pending}・未確認の仮回答 ${ms.provisional}・未回答 ${ms.unanswered}${ms.na_pending?`・対象外の申請中 ${ms.na_pending}`:""}</div>
+          ${(()=>{ const pend=new Set(ms.blocked_items.map(b=>b.no)), w=ms.star_warn.filter(n=>!pend.has(n)); return w.length?`<div class="note">★必須なのに×・△：${w.map(n=>`<a href="#item-${n}">No.${nn(n)}</a>`).join("、")}</div>`:""; })()}</div>`;
       let lastCat="";
       for(const it of ITEMS){
         const a=effective(rows,it.item_no), s=a?a.status:"", g=mg.find(x=>x.item_no===it.item_no&&x.month===month), req=s==="na"?(ms.na_requests.find(x=>x.no===it.item_no)||{}):{}, nd=req.status||"";
@@ -104,7 +107,7 @@ async function render(){ const my=++renderSeq;
         if(a&&a.carried&&s) tags.push(`<span class="tag carry">${mLabel(a.month)}から引継ぎ</span>`);
         if(s==="na") tags.push(`<span class="tag ${nd==="approved"?"":"warn"}">対象外${nd==="approved"?"（MG承認済み・採点から除外）":nd==="rejected"?"（MG却下）":"（申請中・未承認）"}：${esc(a.na_reason)}<span data-req="${req.id||""}">（申請ID ${req.id||"−"}${req.carried?"・前月の申請を引継ぎ":""}）</span></span>`);
         if(g&&g.status) tags.push(`<span class="tag mg">MG：${M[g.status]}／理由：${esc(g.reason)}${g.improvement?"／改善："+esc(g.improvement):""}${g.assignee_staff?"／担当："+esc((STAFF.find(x=>x.id===g.assignee_staff)||{}).display_name||""):""}${g.due_date?"／期限："+g.due_date:""}</span>`);
-        body+=`<div class="item" data-no="${it.item_no}" data-st="${s}" data-prov="${!!(a&&a.provisional)}" data-carried="${!!(a&&a.carried)}">
+        body+=`<div class="item" id="item-${it.item_no}" data-no="${it.item_no}" data-st="${s}" data-prov="${!!(a&&a.provisional)}" data-carried="${!!(a&&a.carried)}">
           <div><div class="txt">${nn(it.item_no)} ${it.star?"★":""}${esc(it.text)}</div><div class="meta">${tags.join("")}</div></div>
           <div class="marks">${["ok","part","ng","na"].map(m=>`<button class="mk ${m}" data-m="${m}" aria-pressed="${s===m&&!(a&&a.provisional)}"${edit?"":" disabled"}>${m==="na"?"対象外":M[m]}</button>`).join("")}</div>
           ${naOpen===it.item_no&&edit?`<div class="naform" data-naform><input type="text" id="naReason" maxlength="500" placeholder="対象外にする理由（必須）" value="${esc(s==="na"?a.na_reason:"")}"><div class="row"><button class="btn" id="naSave">対象外を申請する</button><button class="btn ghost" id="naCancel">やめる</button></div></div>`:""}
