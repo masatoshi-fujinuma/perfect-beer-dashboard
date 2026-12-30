@@ -1,10 +1,36 @@
 <!doctype html><html lang="ja"><head><meta name="robots" content="noindex"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PERFECT BEER STYLE</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Montserrat:wght@800;900&display=swap"><link rel="stylesheet" href="pb.css"></head>
-<body><div class="wrap" id="app"></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script><script src="config.js"></script><script src="pbauth.js"></script><script>
+<body><div class="wrap" id="app"></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script><script src="config.js"></script><script src="pbauth.js"></script><script src="pcore.js"></script><script>
 (async()=>{ const c=await PB.require(); if(!c) return;
- const a=document.getElementById("app");
- a.innerHTML=PB.header("index.html")+`<h2><span class="t">ようこそ、${PB.esc(c.name)}さん</span></h2>
- <div class="card"><b>あなたの所属と役割</b><table class="t" data-roles><thead><tr><th>店舗</th><th>役割</th></tr></thead><tbody>${c.roles.map(r=>`<tr><td>${PB.esc(r.store_name||"全社")}${r.is_fc?"（FC）":""}</td><td>${PB.ROLE_JA[r.role]}</td></tr>`).join("")}</tbody></table>
- <p class="note">LINE上の表示名「${PB.esc(c.line_name)}」とは別に、社内の表示名を使います。</p></div>
- <div class="grid"><a class="card" href="checklist.html"><b>店舗評価</b><br><span class="note">全店の確定点とランキング、担当店舗の評価</span></a><a class="card" href="person.html"><b>個人評価</b><br><span class="note">自分の評価・自己評価</span></a><a class="card" href="staffing.html"><b>配置</b><br><span class="note">所属店舗の配置</span></a><a class="card" href="manual.html"><b>マニュアル</b><br><span class="note">全スタッフ共通</span></a></div>`;
- PB.wireHeader(); })();
+ const a=document.getElementById("app"), esc=PB.esc;
+ const ym=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"), month=ym(new Date())>"2027-01"?ym(new Date()):"2027-01";
+ const roleTxt=[...new Set(c.roles.map(r=>(r.store_name?r.store_name+(r.is_fc?"（FC）":"")+"・":"全社・")+PB.ROLE_JA[r.role]))].join("／");
+ const draw=(now)=>{ a.innerHTML=PB.header("index.html")+`
+ <p class="hello">おかえりなさい、${esc(c.name)}さん！</p><p class="roleline">${esc(roleTxt)}</p>
+ <div class="promise" data-promise>
+   <div class="pcard beer"><div class="no">PROMISE 01</div><h3>もう1杯<br>飲みたくなるビール</h3><ul><li>4つの定義を当たり前に守る</li><li>気泡のないグラスで注ぐ</li><li>残り1割でおかわりを聞く</li></ul><img src="img/drink.png" alt=""></div>
+   <div class="pcard heart"><div class="no">PROMISE 02</div><h3>また明日も<br>来たいと思える接客</h3><ul><li>2秒以内に入口を向いて笑顔で挨拶</li><li>全員を最低1回は笑顔に</li><li>次につながる一言でお見送り</li></ul><img src="img/heart.png" alt=""></div>
+ </div>
+ <h2><span class="t">あなたの今</span></h2><div class="now" data-now>${now||`<div class="ncard"><small>読み込み中…</small></div>`}</div>
+ <h2><span class="t">きょうは何をする？</span></h2>
+ <div class="tiles"><a class="tile" href="checklist.html"><b>店舗評価</b><span>お店の〇×と暫定点、全店一覧</span><img src="img/beerhead.png" alt=""></a><a class="tile" href="person.html"><b>個人評価</b><span>自分のLVと、次にやること</span><img src="img/drink.png" alt=""></a><a class="tile" href="staffing.html"><b>配置</b><span>どのお店に誰がいるか</span><img src="img/roll.png" alt=""></a><a class="tile" href="manual.html"><b>マニュアル</b><span>全スタッフ共通のやり方</span><img src="img/heart.png" alt=""></a></div>`;
+  PB.wireHeader(); };
+ draw("");
+ const cards=[];
+ try{ // 個人のLV（個人評価と同じ計算）
+   const mine=c.roles.filter(r=>r.store_id&&r.role==="staff"); const st=mine[0]||c.roles.find(r=>r.store_id);
+   if(st){ STORES=await PB.select("stores","select=*&order=sort,id"); STORES.forEach(x=>x.fc=x.is_fc);
+     members=[{name:c.name,store:st.store_id,staff_id:c.staff_id,can_edit:true,status:"active"}];
+     const rows=await PB.select("person_checks",`select=item_id,status,at&staff_id=eq.${c.staff_id}&limit=1000`); checks={};
+     rows.forEach(r=>{checks[key(r.item_id,pid(members[0]))]={status:r.status,at:r.at};}); carryOver(checks); revampCarry(checks);
+     const L=lvInfo(members[0]), sk=poolItems(pid(members[0])).filter(x=>x.lv>0), nx=L.next?sk.filter(x=>x.lv<=L.next):[], done=nx.filter(x=>checks[key(x.id,pid(members[0]))]?.status==="ok").length;
+     cards.push(`<a class="ncard" href="person.html?p=${c.staff_id}" data-mylv><small>あなたのレベル</small><span class="big">${L.reached?"LV"+L.reached:"研修生"}</span><small>${L.next?`LV${L.next}まで あと${L.left}項目`:"全レベル到達！"}</small>${L.next?`<span class="bar2"><i style="width:${nx.length?done/nx.length*100:0}%"></i></span>`:""}</a>`); }
+ }catch(e){}
+ try{ // 所属店の暫定点と順位
+   const pa=(await PB.rpc("store_partial_all",{p_month:month})).filter(r=>r.with_provisional!=null).sort((x,y)=>y.with_provisional-x.with_provisional);
+   const sid=(c.roles.find(r=>r.store_id&&r.role==="staff")||c.roles.find(r=>r.store_id)||{}).store_id, i=pa.findIndex(r=>r.store_id===sid);
+   if(i>=0){ const r=pa[i]; cards.push(`<a class="ncard" href="checklist.html" data-mystore><small>${esc(r.store_name)}の暫定点（${+month.slice(5)}月）</small><span class="big">${Number(r.with_provisional).toFixed(1)}</span><small>入力済み店舗の中で ${i+1}位 / ${pa.length}店</small></a>`); }
+   else if(pa[0]) cards.push(`<a class="ncard" href="checklist.html"><small>今月の暫定点トップ</small><span class="big">${Number(pa[0].with_provisional).toFixed(1)}</span><small>${esc(pa[0].store_name)}</small></a>`);
+ }catch(e){}
+ draw(cards.join("")||`<div class="ncard"><small>まだ記録がありません</small><span class="big">START!</span><small>個人評価から始めよう</small></div>`);
+})();
 </script></body></html>

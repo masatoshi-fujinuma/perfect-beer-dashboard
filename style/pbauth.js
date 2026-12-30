@@ -52,7 +52,9 @@ async function api(path,opt){
   return body;
 }
 const rpc=(fn,args)=>api("/rest/v1/rpc/"+fn,{method:"POST",body:JSON.stringify(args||{})});
-const select=(t,q)=>api("/rest/v1/"+t+(q?"?"+q:""));
+// 名前は「ニックネーム（フルネーム）」で表示する（フルネームは本部が登録した本名）
+const label=(nick,full)=>{nick=nick||""; full=(full||"").trim(); return full&&full.replace(/\s/g,"")!==nick.replace(/\s/g,"")?nick+"（"+full+"）":nick;};
+const select=async(t,q)=>{ const r=await api("/rest/v1/"+t+(q?"?"+q:"")); if(t==="staff"&&Array.isArray(r)) r.forEach(x=>{ if("display_name" in x&&"full_name" in x){ x.nickname=x.display_name; x.display_name=label(x.display_name,x.full_name); } }); return r; };
 const insert=(t,row,upsert)=>api("/rest/v1/"+t,{method:"POST",body:JSON.stringify(row),headers:upsert?{prefer:"resolution=merge-duplicates"}:{}});
 // 共通ログアウト：この端末のセッションを無効にし、開いている他のページ・タブもログアウトさせる
 async function logout(scope){
@@ -113,7 +115,8 @@ function header(active){
   const nav=[["index.html","トップ"],["checklist.html","店舗評価"],["person.html","個人評価"],["staffing.html","配置"],["manual.html","マニュアル"]].concat(isGlobal("admin")?[["admin.html","管理"]]:[]);
   const roleTxt=[...new Set(ctx.roles.map(r=>(r.store_name?r.store_name+"・":"全社・")+ROLE_JA[r.role]))].join("／");
   return `
-  <header class="top"><div class="sun" aria-hidden="true"><img src="img/sun.png" alt=""></div><div class="eyebrow">BY PERFECT BEER<sup>®</sup>・PERFECT BEER STYLE</div><h1><span class="hash">#</span>${esc(TITLE[active]||"PERFECT BEER STYLE")}</h1><p class="mission">最高のビール体験で、人生をもっと豊かに。</p><p class="lede">もう1杯飲みたくなるビール × また明日も来たいと思える接客</p></header>
+  ${active==="index.html"?`<header class="top hero"><div class="bubbles" aria-hidden="true">${Array.from({length:14},(_,i)=>`<i style="--x:${(i*37)%100}%;--d:${4+(i*7)%6}s;--s:${6+(i*5)%14}px;--w:${(i*13)%9}s"></i>`).join("")}</div><div class="sun" aria-hidden="true"><img src="img/sun.png" alt=""></div><div class="eyebrow">BY PERFECT BEER<sup>®</sup>・<span class="hash">#</span>PERFECT BEER STYLE</div><p class="kicker">OUR MISSION</p><h1 class="mission-big">最高のビール体験で、<br>人生をもっと<span class="mark">豊かに。</span></h1></header>`
+  :`<header class="top"><div class="sun" aria-hidden="true"><img src="img/sun.png" alt=""></div><div class="eyebrow">BY PERFECT BEER<sup>®</sup>・PERFECT BEER STYLE</div><h1><span class="hash">#</span>${esc(TITLE[active]||"PERFECT BEER STYLE")}</h1><p class="mission">最高のビール体験で、人生をもっと豊かに。</p><p class="lede">もう1杯飲みたくなるビール × また明日も来たいと思える接客</p></header>`}
   <div class="bar"><span class="me" data-me><span class="av">${esc((ctx.name||"?").slice(0,1))}</span>${esc(ctx.name)}<small>${esc(roleTxt)}</small></span>
     <nav class="links">${nav.map(([h,l])=>`<a href="${h}"${h===active?' aria-current="page"':""}>${l}</a>`).join("")}</nav>
     ${isShared()?`<button class="chip" id="pbSwitch">利用者を切り替える</button>`:""}<button class="chip" id="pbLogout">ログアウト</button></div>`;
@@ -122,5 +125,5 @@ function wireHeader(){
   const lo=document.getElementById("pbLogout"); if(lo) lo.onclick=async()=>{await logout();location.href="login.html";};
   const sw=document.getElementById("pbSwitch"); if(sw) sw.onclick=()=>lockNow("利用者を切り替えます。前の人の情報は消しました。");
 }
-window.PB={REAL,ready,session,login,logout,api,rpc,select,insert,require,header,wireHeader,can,rolesAt,isGlobal,myStores,curStore,setStore,isShared,setShared,esc,ROLE_JA,get ctx(){return ctx;}};
+window.PB={label,REAL,ready,session,login,logout,api,rpc,select,insert,require,header,wireHeader,can,rolesAt,isGlobal,myStores,curStore,setStore,isShared,setShared,esc,ROLE_JA,get ctx(){return ctx;}};
 })();
