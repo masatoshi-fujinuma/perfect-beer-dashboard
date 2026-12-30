@@ -111,3 +111,24 @@ h1.mission-big .mark{background:linear-gradient(transparent 58%,var(--yellow) 58
 @keyframes tippop{0%{transform:scale(.92);opacity:.2}100%{transform:scale(1);opacity:1}}
 @media (prefers-reduced-motion:reduce){.hero .tip.pop{animation:none}}
 @media (max-width:640px){.hero .tip{right:-5px;bottom:-20px;width:130px;height:130px;padding:30px 14px 12px;font-size:.62rem}}
+/* スマホ：文字とビアっくまの丸が重ならないように（2026-12-30） */
+@media (max-width:640px){
+  header.top{padding-right:92px;min-height:128px;padding-block:20px 18px}
+  .sun{width:112px;height:112px;right:-12px;bottom:-12px}
+  .sun::before{width:92px;height:92px;margin-right:10px}
+  .sun img{width:70px;right:30px;bottom:76px}
+  h1{font-size:clamp(1.7rem,8vw,2.2rem)}
+  .mission{font-size:.85rem}.lede{font-size:.76rem}
+  /* トップ：丸は右上に小さく、ひとことは理念の下に吹き出しで */
+  header.top.hero{padding-right:0;padding-top:20px;min-height:0;display:block}
+  .hero .kicker{margin:0;padding-right:120px}
+  h1.mission-big{font-size:clamp(1.65rem,8.4vw,2.3rem);margin-top:58px;max-width:none}
+  .hero .sun{top:-6px;bottom:auto;right:-14px;width:128px;height:128px}
+  .hero .sun::before{inset:auto 0 0 auto;width:104px;height:104px;margin-right:12px}
+  .hero .sun img{width:76px;right:36px;bottom:84px;top:auto}
+  .bubbles{display:none}
+  .hero .tip{position:relative;inset:auto;display:block;width:auto;height:auto;border-radius:16px;background:var(--yellow);border:var(--bw) solid var(--line);padding:10px 14px;margin-top:14px;font-size:.84rem;text-align:left;line-height:1.5}
+  .hero .tip::before{content:"";position:absolute;right:46px;top:-10px;width:16px;height:16px;background:var(--yellow);border-left:var(--bw) solid var(--line);border-top:var(--bw) solid var(--line);transform:rotate(45deg)}
+  .pcard h3{font-size:1.15rem}.pcard img{width:72px}.pcard ul{max-width:calc(100% - 70px);font-size:.8rem}
+  .tile b{font-size:1.1rem}
+}
