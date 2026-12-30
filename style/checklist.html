@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="robots" content="noindex"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>店舗評価｜PERFECT BEER STYLE</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Montserrat:wght@800;900&display=swap"><link rel="stylesheet" href="pb.css?v=20261230g">
+<!doctype html><html lang="ja"><head><meta name="robots" content="noindex"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>店舗評価｜PERFECT BEER STYLE</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Montserrat:wght@800;900&display=swap"><link rel="stylesheet" href="pb.css?v=20261230h">
 <style>
 .tag{display:inline-block;font-size:.68rem;font-weight:800;border:1.5px solid var(--hair);border-radius:999px;padding:0 8px;margin:2px 4px 0 0;color:var(--muted)}
 .tag.warn{border-color:var(--pink);color:var(--pink)}.tag.carry{border-color:var(--line);color:var(--ink)}.tag.mg{background:var(--yellow-pale);color:#111;border-color:var(--line)}
@@ -31,7 +31,7 @@ h3.cat{margin:18px 0 8px;font-size:.95rem}
 [data-partial] .oc,[data-ranking] .oc{cursor:pointer}
 .legend{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:.72rem;color:var(--muted);font-weight:700}.legend .c{width:20px;height:20px;display:inline-grid;place-items:center;border-radius:50%;font-weight:800;margin-right:3px}
 </style></head>
-<body><div class="wrap" id="app"></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script><script src="config.js?v=20261230g"></script><script src="pbauth.js?v=20261230g"></script><script>
+<body><div class="wrap" id="app"></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script><script src="config.js?v=20261230h"></script><script src="pbauth.js?v=20261230h"></script><script>
 const M={ok:"〇",part:"△",ng:"×",na:"対象外"}, WHY={unanswered:"未回答",provisional:"未確認の仮回答",na_pending:"未承認の対象外申請",mg_reason_missing:"MG修正理由の未入力"};
 let MX=null, mxG="direct", mxQ="", mxF="", C, STORES=[], ITEMS=[], STAFF=[], tab="rank", mgMode=false, naOpen=null, mgOpen=null, msgText="";
 const ym=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
@@ -116,7 +116,7 @@ async function render(){ const my=++renderSeq;
         const a=effective(rows,it.item_no), s=a?a.status:"", g=mg.find(x=>x.item_no===it.item_no&&x.month===month), req=s==="na"?(ms.na_requests.find(x=>x.no===it.item_no)||{}):{}, nd=req.status||"";
         if(it.cat!==lastCat){ body+=`<h3 class="cat">${esc(it.cat)}（${it.cat_full}点）</h3>`; lastCat=it.cat; }
         const tags=[];
-        if(a&&a.provisional) tags.push(`<span class="tag warn">仮回答・未確認（採点に含めない）</span>`);
+        if(a&&a.provisional) tags.push(`<span class="tag warn">仮回答・未確認（採点には含める・提出前に確認）</span>`);
         if(a&&a.carried&&s) tags.push(`<span class="tag carry">${mLabel(a.month)}から引継ぎ</span>`);
         if(s==="na") tags.push(`<span class="tag ${nd==="approved"?"":"warn"}">対象外${nd==="approved"?"（MG承認済み・採点から除外）":nd==="rejected"?"（MG却下）":"（申請中・未承認）"}：${esc(a.na_reason)}<span data-req="${req.id||""}">（申請ID ${req.id||"−"}${req.carried?"・前月の申請を引継ぎ":""}）</span></span>`);
         if(g&&g.status) tags.push(`<span class="tag mg">MG：${M[g.status]}／理由：${esc(g.reason)}${g.improvement?"／改善："+esc(g.improvement):""}${g.assignee_staff?"／担当："+esc((STAFF.find(x=>x.id===g.assignee_staff)||{}).display_name||""):""}${g.due_date?"／期限："+g.due_date:""}</span>`);
