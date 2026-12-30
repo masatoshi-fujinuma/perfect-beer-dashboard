@@ -68,7 +68,7 @@ window.addEventListener("storage",e=>{ if(e.key==="pb-logout"||(e.key===KEY&&!e.
 if(bc) bc.onmessage=e=>{ if(e.data&&e.data.type==="logout") onLoggedOutElsewhere(); };
 
 // 共有端末（店舗のiPadなど）：一定時間操作がなければロックし、次の人はLINEで選び直す
-function isShared(){return ls.get(SHARED)==="1";}
+function isShared(){return false;} ls.del(SHARED); // 2026-12-30：共有端末モードは廃止（全員が自分のLINEでログイン）
 function setShared(on){ if(on) ls.set(SHARED,"1"); else ls.del(SHARED); }
 let idleT=null; const IDLE=(+new URLSearchParams(location.search).get("idle")||300)*1000;
 function lockNow(reason){
@@ -99,7 +99,7 @@ function gate(status){
   document.getElementById("gl").onclick=async()=>{await logout();location.href="login.html";};
 }
 // 役割の判定
-const ROLE_JA={staff:"スタッフ",manager:"店長",owner:"FCオーナー",owner_proxy:"店長業務代行",mg:"本部MG",admin:"本部管理者",wage_approver:"時給承認"};
+const ROLE_JA={staff:"スタッフ",manager:"店舗責任者",owner:"FCオーナー",owner_proxy:"店長業務代行",mg:"本部長",admin:"本部管理者",wage_approver:"時給承認"};
 function rolesAt(store){ return ctx?ctx.roles.filter(r=>r.store_id===store||(r.store_id===null&&["mg","admin"].includes(r.role))).map(r=>r.role):[]; }
 const can=(store,list)=>rolesAt(store).some(r=>list.includes(r));
 const isGlobal=role=>!!(ctx&&ctx.roles.some(r=>r.store_id===null&&r.role===role));
