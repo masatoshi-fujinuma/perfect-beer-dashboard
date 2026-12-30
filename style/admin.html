@@ -1,5 +1,5 @@
-<!doctype html><html lang="ja"><head><meta name="robots" content="noindex"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>管理｜PERFECT BEER STYLE</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Montserrat:wght@800;900&display=swap"><link rel="stylesheet" href="pb.css?v=20261230k"></head>
-<body><div class="wrap" id="app"></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script><script src="config.js?v=20261230k"></script><script src="pbauth.js?v=20261230k"></script><script>
+<!doctype html><html lang="ja"><head><meta name="robots" content="noindex"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>管理｜PERFECT BEER STYLE</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Montserrat:wght@800;900&display=swap"><link rel="stylesheet" href="pb.css?v=20261230m"><style>.reqrow{border-bottom:1.5px dashed var(--hair);padding:10px 0}.reqrow:last-child{border-bottom:0}.reqrow input[type=text]{flex:1 1 180px;font:inherit;border:1.5px solid var(--hair);border-radius:12px;padding:5px 10px}</style></head>
+<body><div class="wrap" id="app"></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script><script src="config.js?v=20261230m"></script><script src="pbauth.js?v=20261230m"></script><script>
 let C, openMem="";
 async function render(){
   if(!PB.isGlobal("admin")){ document.getElementById("app").innerHTML=PB.header("admin.html")+`<p class="err" data-denied>管理の権限がありません。</p>`; PB.wireHeader(); return; }
@@ -8,6 +8,14 @@ async function render(){
   const live=id=>mem.filter(m=>m.staff_id===id&&(!m.valid_to||m.valid_to>=today)&&m.valid_from<=today);
   const sname=id=>id?((stores.find(x=>x.id===id)||{}).name||id):"全社";
   let h=PB.header("admin.html");
+  const reqs=(await PB.rpc("admin_account_requests"))||[];
+  h+=`<h2><span class="t">新規アカウント申請（${reqs.length}）</span></h2><div class="card" data-requests>${reqs.length?reqs.map(r=>`<div class="reqrow" data-req="${r.id}">
+      <div><b>${PB.esc(r.nickname)}（${PB.esc(r.full_name)}）</b>　希望店舗：${PB.esc(r.store||"未選択")}　<span class="note">${new Date(r.at).toLocaleString("ja-JP")}・LINE表示名「${PB.esc(r.line_name)}」（参考）</span></div>
+      ${r.note?`<div class="note">ひとこと：${PB.esc(r.note)}</div>`:""}
+      <div class="row" style="margin-top:6px"><label class="note">登録のしかた <select data-reqmode="${r.id}"><option value="">新しいスタッフとして登録</option>${r.candidates.map(c=>`<option value="${c.staff_id}">名簿の ${PB.esc(c.code)} ${PB.esc(c.name)} に結びつける</option>`).join("")}</select></label>
+        <label class="note">役割 <select data-reqrole="${r.id}"><option value="staff">スタッフ</option><option value="manager">店舗責任者</option><option value="owner_proxy">店長業務代行</option><option value="owner">FCオーナー</option></select></label></div>
+      ${r.candidates.length?`<div class="note">名簿に同じ本名・同じ店舗の同じニックネームの人がいます。同じ人なら「結びつける」を選んでください（自動では結びつけません）。</div>`:""}
+      <div class="row" style="margin-top:6px"><button class="btn" data-reqok="${r.id}">承認する</button><input type="text" data-reqwhy="${r.id}" maxlength="300" placeholder="却下の理由（本人に表示）"><button class="btn ghost" data-reqng="${r.id}">却下</button></div></div>`).join(""):"ありません"}</div>`;
   h+=`<h2><span class="t">承認待ち</span></h2><div class="card" data-pending>${pend.length?pend.map(i=>{const s=staff.find(x=>x.id===i.staff_id);return `<div class="row"><b>${PB.esc(s.staff_code)} ${PB.esc(s.display_name)}</b><span class="note">LINE表示名「${PB.esc(i.line_display_name)}」（参考・照合には使わない）</span><button class="btn" data-approve="${s.id}">所属を確認して承認</button></div>`;}).join(""):"ありません"}</div>`;
   h+=`<h2><span class="t">スタッフ</span></h2><div class="card"><table class="t" data-staffadm><thead><tr><th>社内ID</th><th>名前</th><th>状態</th><th>所属</th><th></th></tr></thead><tbody>${staff.map(s=>`<tr><td>${s.staff_code}</td><td>${PB.esc(s.display_name)}</td><td>${s.status}</td><td>${live(s.id).map(m=>sname(m.store_id)+"・"+PB.ROLE_JA[m.role]).join("、")||"<span class='note'>所属なし</span>"}</td>
     <td><button class="chip" data-invite="${s.id}">招待リンク</button> <button class="chip" data-memedit="${s.id}" aria-expanded="${openMem===s.id}">所属を変える</button> <button class="chip" data-retire="${s.id}">退職</button></td></tr>
@@ -23,6 +31,12 @@ async function render(){
   document.getElementById("app").innerHTML=h+`<p class="note" id="msg" data-msg></p>`; PB.wireHeader();
 }
 document.addEventListener("click",async e=>{
+  const ok=e.target.closest("[data-reqok]"), ng=e.target.closest("[data-reqng]");
+  if(ok||ng){ const id=+(ok||ng).dataset[ok?"reqok":"reqng"]; try{
+      if(ok){ const st=document.querySelector(`[data-reqmode="${id}"]`).value||null, role=document.querySelector(`[data-reqrole="${id}"]`).value; if(!confirm(st?"名簿のスタッフに結びつけて承認しますか？":"新しいスタッフとして登録して承認しますか？")) return;
+        const r=await PB.rpc("admin_decide_account_request",{p_id:id,p_decision:"approve",p_staff:st,p_role:role,p_reason:""}); alert(r==="approved"?"承認しました。本人はすぐに使えます。":"できませんでした："+r); }
+      else { const why=document.querySelector(`[data-reqwhy="${id}"]`).value.trim(); if(!why){ alert("却下の理由を入力してください"); return; } const r=await PB.rpc("admin_decide_account_request",{p_id:id,p_decision:"reject",p_staff:null,p_role:"staff",p_reason:why}); alert(r==="rejected"?"却下しました":"できませんでした："+r); }
+      render(); }catch(err){ alert("できません："+err.message); } return; }
   const msg=t=>document.getElementById("msg").textContent=t;
   try{
     const a=e.target.closest("[data-approve]"); if(a){ await PB.rpc("admin_approve",{p_staff:a.dataset.approve}); render(); }

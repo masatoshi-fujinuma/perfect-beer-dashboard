@@ -1,5 +1,32 @@
-<!doctype html><html lang="ja"><head><meta name="robots" content="noindex"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PERFECT BEER STYLE</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Montserrat:wght@800;900&display=swap"><link rel="stylesheet" href="pb.css?v=20261230k"></head>
-<body><div class="wrap" id="app"></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script><script src="config.js?v=20261230k"></script><script src="pbauth.js?v=20261230k"></script><script src="pcore.js?v=20261230k"></script><script>
+<!doctype html><html lang="ja"><head><meta name="robots" content="noindex"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PERFECT BEER STYLE</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Montserrat:wght@800;900&display=swap"><link rel="stylesheet" href="pb.css?v=20261230m"></head>
+<body><div class="wrap" id="app"></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script><script src="config.js?v=20261230m"></script><script src="pbauth.js?v=20261230m"></script><script>
+const ST_JA={draft:"自己評価中",submitted:"提出済み・本部長の承認待ち",returned:"差し戻し（直して再提出）",approved:"本部長が承認済み"};
+function roleHtml(H,month){ const esc=PB.esc, ml=+month.slice(5)+"月", ck=(id,f)=>`checklist.html?store=${encodeURIComponent(id)}${f?"&filter="+f:""}`, f1=v=>v==null?"−":Number(v).toFixed(1);
+  let h="";
+  (H.lead||[]).forEach(b=>{ h+=`<div class="tcard lead" data-lead="${esc(b.store_id)}"><div class="th">${esc(b.store_name)}の${ml}の評価（店舗責任者）</div>
+    <a class="stline" href="${ck(b.store_id)}">${ST_JA[b.state]||b.state} ›</a>
+    <div class="kpis"><a href="${ck(b.store_id,"none")}"><b>${b.unanswered}</b><span>未回答</span></a><a href="${ck(b.store_id,"prov")}"><b>${b.provisional}</b><span>未確認の仮回答</span></a><a href="${ck(b.store_id,"all")}"><b class="up">${b.improved}</b><span>前月から改善</span></a><a href="${ck(b.store_id,"worse")}"><b class="down">${b.worsened}</b><span>前月から悪化</span></a></div>
+    ${b.instructions.length?`<div class="sub"><b>本部長からの改善指示</b><ul>${b.instructions.map(x=>`<li><a href="${ck(b.store_id,"instr")}">No.${x.no}：${esc(x.text)}${x.due?`（期限 ${x.due}）`:""}</a></li>`).join("")}</ul></div>`:`<div class="note">本部長からの改善指示はありません。</div>`}
+    ${b.staff_todo.length?`<div class="sub"><b>今月まだ店長評価をしていないスタッフ（${b.staff_todo.length}人）</b><div class="chips">${b.staff_todo.map(x=>`<a class="chip" href="evals.html">${esc(x.name)}</a>`).join("")}</div></div>`:`<div class="note">今月の店長評価はみんな済んでいます。</div>`}</div>`; });
+  if(H.mg){ const m=H.mg; h+=`<div class="tcard mg" data-mgsum><div class="th">本部長：${ml}の店舗評価</div>
+    <div class="kpis"><div><b>${m.stores}</b><span>担当店舗</span></div><a href="checklist.html?tab=rank"><b>${m.waiting.length}</b><span>承認待ち</span></a><div><b>${m.not_submitted.length}</b><span>未提出</span></div><a href="evals.html"><b>${m.person_waiting}</b><span>個人評価の確認待ち</span></a>${H.wage_waiting!=null?`<a href="evals.html"><b>${H.wage_waiting}</b><span>時給変更の確認待ち</span></a>`:""}</div>
+    ${m.waiting.length?`<div class="sub"><b>承認待ち</b><div class="chips">${m.waiting.map(x=>`<a class="chip hot" href="${ck(x.id)}">${esc(x.name)}</a>`).join("")}</div></div>`:""}
+    <div class="sub"><b>重大な品質違反（★重要項目が×）</b>${m.critical.length?`<ul>${m.critical.map(x=>`<li><a href="${ck(x.id,"star")}">${esc(x.name)}：${x.items.map(n=>"No."+n).join("、")}</a></li>`).join("")}</ul>`:`<div class="note">ありません。</div>`}</div>
+    <div class="sub"><b>前月より評価が下がった店舗</b>${m.dropped.length?`<ul>${m.dropped.map(x=>`<li><a href="${ck(x.id)}">${esc(x.name)}：${f1(x.prev)}点 → ${f1(x.score)}点</a></li>`).join("")}</ul>`:`<div class="note">ありません（承認済みどうしで比べます）。</div>`}</div>
+    <details class="sub"><summary><b>未提出の店舗（${m.not_submitted.length}）</b></summary><div class="chips">${m.not_submitted.map(x=>`<a class="chip" href="${ck(x.id)}">${esc(x.name)}${x.fc?"（FC）":""}${x.state==="returned"?"・差し戻し":""}</a>`).join("")}</div></details></div>`; }
+  else if(H.wage_waiting!=null) h+=`<div class="tcard"><div class="th">時給変更</div><a class="stline" href="evals.html">確認待ち ${H.wage_waiting}件 ›</a></div>`;
+  if(H.owner&&H.owner.length){ h+=`<div class="tcard owner" data-owner><div class="th">オーナー：お店の状況（${ml}）</div><table class="t"><thead><tr><th>店舗</th><th>評価点</th><th>前月比</th><th>改善</th><th>人数</th></tr></thead><tbody>${H.owner.map(b=>{ const d=b.score!=null&&b.prev_score!=null?Number(b.score)-Number(b.prev_score):null;
+      return `<tr><td><a href="${ck(b.store_id)}">${esc(b.store_name)}</a></td><td>${b.score!=null?f1(b.score):`<small>暫定 ${f1(b.partial)}</small>`}</td><td>${d==null?"−":d>0?`<span class="up">↑${f1(d)}</span>`:d<0?`<span class="down">↓${f1(-d)}</span>`:"±0"}</td><td><a href="${ck(b.store_id,"instr")}">${b.instructions.length}件</a></td><td><a href="staffing.html">${b.staff_live}人</a></td></tr>`; }).join("")}</tbody></table></div>`; }
+  if(H.admin){ const A=H.admin, pc=(n,d)=>d?Math.round(n/d*100)+"%":"−", wait=v=>v==null?`<small>確定待ち</small>`:f1(v);
+    const diff=A.avg!=null&&A.avg_prev!=null?Number(A.avg)-Number(A.avg_prev):null;
+    h+=`<div class="tcard admin" data-admin><div class="th">全社の状況（${ml}・承認済みの店舗で計算）</div>
+    <div class="kpis"><div><b>${A.stores}</b><span>全店舗（直営${A.direct}・FC${A.fc}）</span></div><a href="checklist.html?tab=rank"><b>${pc(A.submitted,A.stores)}</b><span>評価提出率（${A.submitted}/${A.stores}）</span></a><a href="checklist.html?tab=rank"><b>${pc(A.approved,A.stores)}</b><span>MG承認完了率（${A.approved}/${A.stores}）</span></a>
+      <div><b>${wait(A.avg)}</b><span>全店舗平均${diff!=null?`（前月比 ${diff>=0?"↑":"↓"}${f1(Math.abs(diff))}）`:""}</span></div><div><b>${wait(A.avg_direct)}</b><span>直営店平均</span></div><div><b>${wait(A.avg_fc)}</b><span>FC店平均</span></div>
+      <a href="checklist.html?tab=rank"><b class="${A.critical?"down":""}">${A.critical}</b><span>重大な品質違反</span></a><a href="admin.html"><b>${A.pending_staff}</b><span>新規スタッフ承認待ち</span></a></div>
+    <div class="sub"><b>カテゴリー別平均点</b>${Object.keys(A.cats||{}).length?`<ul class="cats">${["接客・人間力","ビール品質","清潔感・店舗環境","提供・オペレーション","再来店への取り組み"].map(c=>`<li>${c}<b>${f1(A.cats[c])}</b></li>`).join("")}</ul>`:`<div class="note">確定待ち（承認済みの店舗がまだありません）</div>`}</div>
+    <div class="note">2回目来店率は、ダイニー連携ができてから表示します。営業利益は表示しません。</div></div>`; }
+  return h; }
+</script><script src="pcore.js?v=20261230m"></script><script>
 (async()=>{ const c=await PB.require(); if(!c) return;
  const a=document.getElementById("app"), esc=PB.esc;
  const ym=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"), month=ym(new Date())>"2027-01"?ym(new Date()):"2027-01";
@@ -10,7 +37,7 @@
    <div class="pcard beer"><div class="no">PROMISE 01</div><h3>もう1杯<br>飲みたくなるビール</h3><ul><li>4つの定義を当たり前に守る</li><li>気泡のないグラスで注ぐ</li><li>残り1割でおかわりを聞く</li></ul><img src="img/drink.png" alt=""></div>
    <div class="pcard heart"><div class="no">PROMISE 02</div><h3>また明日も<br>来たいと思える接客</h3><ul><li>2秒以内に入口を向いて笑顔で挨拶</li><li>全員を最低1回は笑顔に</li><li>次につながる一言でお見送り</li></ul><img src="img/heart.png" alt=""></div>
  </div>
- <h2><span class="t">あなたの今</span></h2><div class="now" data-now>${now||`<div class="ncard"><small>読み込み中…</small></div>`}</div>
+ <h2><span class="t">今日やること</span></h2><div class="today" data-today>${now||`<div class="tcard"><small>読み込み中…</small></div>`}</div>
  <h2><span class="t">きょうは何をする？</span></h2>
  <div class="tiles"><a class="tile" href="checklist.html"><b>店舗評価</b><span>お店の〇×と暫定点、全店一覧</span><img src="img/beerhead.png" alt=""></a><a class="tile" href="person.html"><b>個人評価</b><span>自分のLVと、次にやること</span><img src="img/drink.png" alt=""></a><a class="tile" href="staffing.html"><b>配置</b><span>どのお店に誰がいるか</span><img src="img/roll.png" alt=""></a><a class="tile" href="manual.html"><b>マニュアル</b><span>全スタッフ共通のやり方</span><img src="img/heart.png" alt=""></a></div>`;
   PB.wireHeader(); };
@@ -30,19 +57,20 @@
      GCATS.forEach(g=>{ const a=sk.filter(x=>x.gcat===g); if(!a.length) return; const p=Math.floor(a.filter(x=>stOf(x)==="ok").length/a.length*100), nx=p>=100?0:p>=90?100:p>=80?90:80, nm=nx===100?"金":nx===90?"銀":"銅";
        if(nx&&nx-p<=12) tips.push(`${g}はあと少しで${nm}バッジ！`); else if(p>=100) tips.push(`${g}は金バッジ！ さすが！ その調子！`); });
      if(L.reached>=1) tips.push(`LV${L.reached}到達ずみ。後輩のお手本になろう！`);
-     cards.push(`<a class="ncard" href="person.html?p=${c.staff_id}" data-mylv><small>あなたのレベル</small><span class="big">${L.reached?"LV"+L.reached:"研修生"}</span><small>${L.next?`LV${L.next}まで あと${L.left}項目`:"全レベル到達！"}</small>${L.next?`<span class="bar2"><i style="width:${nx.length?done/nx.length*100:0}%"></i></span>`:""}</a>`); }
+     const lvn=L.reached?`LV${L.reached}　${SKILLS.lvname[L.reached][0]}`:"研修生", nxt=L.next?sk.filter(x=>x.lv===L.next):[], nxtOk=nxt.filter(x=>stOf(x)==="ok").length, pct=nxt.length?Math.round(nxtOk/nxt.length*100):100;
+     const now0=new Date(), mStart=new Date(now0.getFullYear(),now0.getMonth(),1).toISOString(), newOk=rows.filter(r=>r.status==="ok"&&r.at&&r.at>=mStart).length;
+     const learn=sk.filter(x=>x.lv<=(L.next||5)&&stOf(x)!=="ok").sort((x,y)=>x.lv-y.lv).slice(0,3);
+     cards.push(`<div class="tcard grow" data-mylv><div class="th">あなたの成長</div><div class="lvrow"><span class="big">${esc(lvn)}</span>${L.next?`<span>LV${L.next}まで あと<b>${L.left}</b>項目</span>`:`<span>全レベル到達！</span>`}</div>${L.next?`<div class="bar2"><i style="width:${pct}%"></i></div><div class="note">LV${L.next}の達成率 <b>${pct}%</b>（${nxtOk}/${nxt.length}）・今月新しく〇になった項目 <b>${newOk}</b></div>`:`<div class="note">今月新しく〇になった項目 <b>${newOk}</b></div>`}${learn.length?`<div class="learn"><b>次に覚えよう！</b><ul>${learn.map(x=>`<li>${esc(short(x.text))}</li>`).join("")}</ul></div>`:""}<a class="btn" href="person.html?p=${c.staff_id}">自分の評価を見る</a></div>`); }
  }catch(e){}
- try{ // 所属店の暫定点と順位
-   const pa=(await PB.rpc("store_partial_all",{p_month:month})).filter(r=>r.with_provisional!=null).sort((x,y)=>y.with_provisional-x.with_provisional);
-   const sid=(c.roles.find(r=>r.store_id&&r.role==="staff")||c.roles.find(r=>r.store_id)||{}).store_id, i=pa.findIndex(r=>r.store_id===sid);
-   if(i>=0){ const r=pa[i]; tips.push(i===0?`${r.store_name}は今月の暫定トップ！ この勢いで！`:`${r.store_name}は今${i+1}位！ もう1杯の一言で上を目指そう！`); cards.push(`<a class="ncard" href="checklist.html" data-mystore><small>${esc(r.store_name)}の暫定点（${+month.slice(5)}月）</small><span class="big">${Number(r.with_provisional).toFixed(1)}</span><small>入力済み店舗の中で ${i+1}位 / ${pa.length}店</small></a>`); }
-   else if(pa[0]) cards.push(`<a class="ncard" href="checklist.html"><small>今月の暫定点トップ</small><span class="big">${Number(pa[0].with_provisional).toFixed(1)}</span><small>${esc(pa[0].store_name)}</small></a>`);
- }catch(e){}
+ try{ // 権限ごとの「今日やること」（暫定点では順位をつけない）
+   const H=await PB.rpc("home_summary",{p_month:month}); if(H.admin){ try{ H.admin.pending_staff+=((await PB.rpc("admin_account_requests"))||[]).length; }catch(e){} } cards.push(roleHtml(H,month));
+   (H.lead||[]).forEach(b=>{ if(b.unanswered) tips.push(`${b.store_name}は未回答があと${b.unanswered}項目。今日うめよう！`); });
+ }catch(e){ cards.push(`<div class="tcard"><div class="note">お店の状況を読み込めませんでした（${esc(e.message)}）</div></div>`); }
  const BASE=["お客様の「もう1杯」は、あなたの一言から。","最高のビール体験は、2秒の笑顔から始まる。","今日の1杯が、誰かの人生をちょっと豊かにする。","グラスはピカピカ？ 気泡のないビールが最高の1杯。","お見送りまでが、最高のビール体験。","残り1割でおかわりを聞こう！","常連さんの名前、ひとり覚えてみよう！","楽しんで働く人のビールが、いちばんうまい。"];
  const pool=tips.concat(tips,BASE); let last=-1; // 自分に合ったひとことを出やすくする
  const showTip=()=>{ const el=document.getElementById("pbTip"); if(!el) return; let k; do{ k=Math.floor(Math.random()*pool.length); }while(pool.length>1&&k===last); last=k; el.textContent=pool[k]; el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); };
  document.addEventListener("click",e=>{ if(e.target.id==="pbTip") showTip(); });
- draw(cards.join("")||`<div class="ncard"><small>まだ記録がありません</small><span class="big">START!</span><small>個人評価から始めよう</small></div>`);
+ draw(cards.join("")||`<div class="tcard"><small>まだ記録がありません</small><span class="big">START!</span><small>個人評価から始めよう</small></div>`);
  showTip();
 })();
 </script></body></html>

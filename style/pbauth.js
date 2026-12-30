@@ -98,6 +98,29 @@ function gate(status){
     retired:["このアカウントは利用できません","退職・停止の手続きが済んでいます。必要な場合は本部に連絡してください。"]}[status]||["利用できません",""];
   document.body.innerHTML=`<div class="wrap"><div class="gate" data-gate="${esc(status)}"><img class="bear" src="img/roll.png" alt=""><div class="big">${esc(msg[0])}</div><p>${esc(msg[1])}</p><button class="btn ghost" id="gl">ログアウト</button></div></div>`;
   document.getElementById("gl").onclick=async()=>{await logout();location.href="login.html";};
+  if(status==="unregistered") requestForm();
+}
+// 招待がない人の新規アカウント申請（本部管理者が承認するまで社内情報は見えない）
+async function requestForm(){
+  const box=document.querySelector("[data-gate]"); if(!box) return;
+  let mine=null, stores=[]; try{ mine=await rpc("my_account_request"); stores=await rpc("request_store_list"); }catch(e){}
+  const el=document.createElement("div"); el.className="reqform"; box.insertBefore(el,document.getElementById("gl"));
+  if(mine&&mine.status==="pending"){ box.querySelector(".big").textContent="アカウント申請中です"; box.querySelector("p").textContent="本部が確認すると使えるようになります。しばらくお待ちください。";
+    el.innerHTML=`<div class="note">申請内容：${esc(mine.nickname)}・${esc(mine.store||"")}（${new Date(mine.at).toLocaleDateString("ja-JP")}）</div>`; return; }
+  const opt=[["直営",stores.filter(s=>!s.is_fc)],["FC",stores.filter(s=>s.is_fc)]].map(([g,ss])=>ss.length?`<optgroup label="${g}">${ss.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("")}</optgroup>`:"").join("");
+  el.innerHTML=`${mine&&mine.status==="rejected"?`<div class="note err">前回の申請は見送りになりました${mine.reason?"："+esc(mine.reason):""}。内容を確かめて、もう一度申請できます。</div>`:""}
+    <p class="note">招待リンクがない方は、ここから新規アカウントを申請できます。本部が確認して承認すると使えるようになります。</p>
+    <label>ニックネーム（お店での呼び名）<input id="rqNick" maxlength="30" placeholder="例：あっちゃん" autocomplete="nickname"></label>
+    <label>フルネーム（本名）<input id="rqFull" maxlength="60" placeholder="例：北野敦大" autocomplete="name"></label>
+    <label>働いている店舗<select id="rqStore"><option value="">選んでください</option>${opt}</select></label>
+    <label>ひとこと（任意）<input id="rqNote" maxlength="300" placeholder="例：12月から勤務しています"></label>
+    <button class="btn" id="rqSend" type="button">アカウントを申請する</button><p class="note" id="rqMsg" aria-live="polite"></p>`;
+  document.getElementById("rqSend").onclick=async()=>{ const v=id=>document.getElementById(id).value.trim(), msg=document.getElementById("rqMsg");
+    if(!v("rqNick")||!v("rqFull")||!v("rqStore")){ msg.textContent="ニックネーム・フルネーム・店舗を入力してください"; return; }
+    try{ const r=await rpc("request_account",{p_nickname:v("rqNick"),p_full_name:v("rqFull"),p_store:v("rqStore"),p_note:v("rqNote"),p_line_name:(session()||{}).line_name||""});
+      if(r==="requested"||r==="already_requested"){ location.reload(); return; }
+      msg.textContent={already_linked:"このLINEアカウントはすでに登録されています。",not_line:"LINEでログインしてから申請してください。",bad_store:"店舗を選び直してください。",name_required:"名前を入力してください。"}[r]||("申請できませんでした："+r);
+    }catch(e){ msg.textContent="申請できませんでした："+e.message; } };
 }
 // 招待トークン（7日だけ保存）
 const invite={get(){ try{ const v=JSON.parse(ls.get("pb-invite")||"null"); if(v&&v.t&&Date.now()-v.at<7*864e5) return v.t; }catch(e){} return new URLSearchParams(location.search).get("invite")||null; },
@@ -118,8 +141,7 @@ const TITLE={"index.html":"PERFECT BEER STYLE","checklist.html":"店舗評価","
 function header(active){
   const nav=[["index.html","トップ"],["checklist.html","店舗評価"],["person.html","個人評価"],["staffing.html","配置"],["manual.html","マニュアル"]].concat(isGlobal("admin")?[["admin.html","管理"]]:[]);
   const roleTxt=[...new Set(ctx.roles.map(r=>(r.store_name?r.store_name+"・":"全社・")+ROLE_JA[r.role]))].join("／");
-  return `
-  ${active==="index.html"?`<header class="top hero"><div class="bubbles" aria-hidden="true">${Array.from({length:14},(_,i)=>`<i style="--x:${(i*37)%100}%;--d:${4+(i*7)%6}s;--s:${6+(i*5)%14}px;--w:${(i*13)%9}s"></i>`).join("")}</div><div class="sun" aria-hidden="true"><img src="img/sun.png" alt=""></div><button class="tip" id="pbTip" type="button" aria-live="polite" title="タップで次のひとこと">今日も最高の1杯を！</button><p class="kicker">OUR MISSION</p><h1 class="mission-big">最高のビール体験で、<br>人生をもっと<span class="mark">豊かに。</span></h1></header>`
+  return `  ${active==="index.html"?`<header class="top hero"><div class="bubbles" aria-hidden="true">${Array.from({length:14},(_,i)=>`<i style="--x:${(i*37)%100}%;--d:${4+(i*7)%6}s;--s:${6+(i*5)%14}px;--w:${(i*13)%9}s"></i>`).join("")}</div><div class="sun" aria-hidden="true"><img src="img/sun.png" alt=""></div><button class="tip" id="pbTip" type="button" aria-live="polite" title="タップで次のひとこと">今日も最高の1杯を！</button><p class="kicker">OUR MISSION</p><h1 class="mission-big">最高のビール体験で、<br>人生をもっと<span class="mark">豊かに。</span></h1></header>`
   :`<header class="top"><div class="sun" aria-hidden="true"><img src="img/sun.png" alt=""></div><h1><span class="hash">#</span>${esc(TITLE[active]||"PERFECT BEER STYLE")}</h1><p class="mission">最高のビール体験で、人生をもっと豊かに。</p><p class="lede">もう1杯飲みたくなるビール × また明日も来たいと思える接客</p></header>`}
   <div class="bar"><span class="me" data-me><span class="av">${esc((ctx.name||"?").slice(0,1))}</span>${esc(ctx.name)}<small>${esc(roleTxt)}</small></span>
     <nav class="links">${nav.map(([h,l])=>`<a href="${h}"${h===active?' aria-current="page"':""}>${l}</a>`).join("")}</nav>
