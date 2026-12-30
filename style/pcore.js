@@ -82,3 +82,35 @@ function cardHtml(id,name,sub,c,t,current,attr,extra){
     <span class="om" aria-hidden="true"><i style="width:${w(c.ok)}%;background:var(--yellow)"></i><i style="width:${w(c.ng)}%;background:var(--pink)"></i></span>
     <span class="oq">〇${c.ok} ×${c.ng} 未${c.none}</span>${extra||""}</button>`;
 }
+
+// ===== 2026-12-30 項目の整理（201→109）=====
+// 似た項目を1つにまとめ、元の項目は画面に出さない（チェック記録は消さずに残す）。
+// まとめた項目は、自分の記録がなければ元の項目から引き継ぐ：全部〇なら〇、1つでも×なら×、それ以外は未入力。
+const REVAMP=[{"id": "G01", "name": "ビールの注ぎ方・グラスの扱い", "lv": 1, "from": ["Spb003", "A130", "A129"]}, {"id": "G02", "name": "提供時に商品名と一言を添える", "lv": 1, "from": ["A143", "A144", "Spb037", "A024"]}, {"id": "G03", "name": "入店挨拶・お見送り（大きな声と笑顔）", "lv": 1, "from": ["Spb007", "Spb011", "Spb018"]}, {"id": "G04", "name": "キッチン・ドリンク周りの衛生", "lv": 1, "from": ["Spb005", "Spb006"]}, {"id": "G05", "name": "中間バッシング・卓上リセット", "lv": 1, "from": ["Spb009", "Spb010"]}, {"id": "G06", "name": "身だしなみ（エプロンの洗濯を含む）", "lv": 1, "from": ["Spb013", "A243"]}, {"id": "G07", "name": "勤務中の基本マナー", "lv": 1, "from": ["A027", "A028", "A124", "A278"]}, {"id": "G08", "name": "情報の扱い（解禁前の情報・カード情報）", "lv": 1, "from": ["A029", "A120"]}, {"id": "G09", "name": "報告・連絡のルール（LINE・欠勤・勤怠）", "lv": 1, "from": ["A112", "A116", "A118"]}, {"id": "G10", "name": "破損・廃棄の記録と報告", "lv": 1, "from": ["A113", "A114"]}, {"id": "G11", "name": "整理整頓（荷物・備品・iPad）", "lv": 1, "from": ["A094", "A049", "A092"]}, {"id": "G12", "name": "レシピと品質を守る", "lv": 1, "from": ["A059", "A060", "A048", "A061"]}, {"id": "G13", "name": "気づいたらすぐ清掃（席・カウンター・店外・メニュー）", "lv": 1, "from": ["A133", "A279", "A280", "A098"]}, {"id": "G14", "name": "全員を笑顔に・再来店のお礼", "lv": 1, "from": ["A123", "A266"]}, {"id": "G15", "name": "おすすめ提案（フード・ドリンク）", "lv": 2, "from": ["Spb025", "Spb093", "A140", "A246", "A250", "A251", "A254", "A255", "A256", "A245"]}, {"id": "G16", "name": "ドリンク全種類を作れる", "lv": 2, "from": ["Spb027", "Spb028"]}, {"id": "G17", "name": "フライヤー清掃・油交換", "lv": 2, "from": ["Spb040", "Spb041"]}, {"id": "G18", "name": "予約の把握・登録・お迎え", "lv": 2, "from": ["Spb045", "Spb046", "Spb048", "A047", "A139"]}, {"id": "G19", "name": "料金・サブスク・アプリの知識", "lv": 2, "from": ["Spb052", "Spb053"]}, {"id": "G20", "name": "オーダー修正・レシート発行", "lv": 2, "from": ["Spb054", "Spb055"]}, {"id": "G21", "name": "メニュー・決済方法の説明", "lv": 2, "from": ["Spb036", "Spb096", "A242"]}, {"id": "G22", "name": "会計対応（会員種別・すぐ会計に行く）", "lv": 2, "from": ["Spb038", "A272"]}, {"id": "G23", "name": "おかわりを聞く", "lv": 2, "from": ["A105", "A244", "A247", "A249", "A258", "A260"]}, {"id": "G24", "name": "次回来店につなげる（会計・お見送り）", "lv": 2, "from": ["A148", "A149", "A261", "A264", "A265", "A110"]}, {"id": "G25", "name": "目の前のお客様に合わせた接客・場づくり", "lv": 2, "from": ["A125", "A126", "A127", "A025"]}, {"id": "G26", "name": "入口・新規のお客様への声かけ", "lv": 2, "from": ["A138", "A277"]}, {"id": "G27", "name": "困っているお客様への配慮（モバイル・外国・子連れ）", "lv": 2, "from": ["A141", "A273", "A147"]}, {"id": "G28", "name": "新商品・月替わりを勧める", "lv": 2, "from": ["A103", "A106"]}, {"id": "G29", "name": "席の使い方（外から見える席・2名を4名席にしない）", "lv": 2, "from": ["A262", "A271"]}, {"id": "G30", "name": "ラストオーダーの運用", "lv": 3, "from": ["A002", "A146"]}, {"id": "G31", "name": "ビール設備（樽・ガス・サーバー）", "lv": 3, "from": ["Spb058", "Spb059", "Spb060"]}, {"id": "G32", "name": "サーバー・機材の手入れ", "lv": 3, "from": ["A057", "A078"]}, {"id": "G33", "name": "ダクト・換気扇の清掃", "lv": 3, "from": ["Spb065", "Spb066"]}, {"id": "G34", "name": "SNS・アプリ配信・口コミ返信・イベント告知", "lv": 3, "from": ["Spb071", "Spb072", "Spb073", "A135"]}, {"id": "G35", "name": "レジ締め・売上封筒", "lv": 3, "from": ["Spb074", "Spb077"]}, {"id": "G36", "name": "売上報告（フォーム・日報）", "lv": 3, "from": ["Spb075", "Spb076"]}, {"id": "G37", "name": "追加注文の一押し（LO前・皿下げ・幹事・常連）", "lv": 3, "from": ["A248", "A252", "A253", "A259", "A257"]}, {"id": "G38", "name": "宴会・貸切の獲得", "lv": 3, "from": ["A267", "A268", "A134"]}, {"id": "G39", "name": "ピーク時の動き", "lv": 3, "from": ["A270", "A275", "A276"]}, {"id": "G40", "name": "トラブル対応（クレーム・飲み過ぎ・満席お断り）", "lv": 3, "from": ["A150", "A151", "A263"]}, {"id": "G41", "name": "看板・掲示物", "lv": 3, "from": ["A093", "A102"]}, {"id": "G42", "name": "買い出しとレシート提出", "lv": 3, "from": ["Spb094", "A121"]}, {"id": "G43", "name": "発注・在庫・棚卸し（インフォマート）", "lv": 4, "from": ["Spb078", "Spb081", "Spb082"]}, {"id": "G44", "name": "数字の管理（月報・PL・日々の売上）", "lv": 4, "from": ["Spb083", "Spb085", "Spb086"]}];
+const REVAMP_DROP=["A136", "A045"];
+(function(){
+  const nameOfPb={}; SKILLS.pb.forEach(x=>nameOfPb[x.id]=x.name);
+  const toSheet=(id,sh)=>{ if(!/^Spb/.test(id)) return id; if(sh==="pb") return id; const n=nameOfPb[id]; const y=SKILLS[sh].find(x=>x.name===n); return y?y.id:null; };
+  const baseOf={}; BASE_ITEMS.forEach(it=>baseOf[it.id]=it);
+  const gOf=(id,sh)=>{ const x=SKILLS[sh].find(y=>y.id===id); if(x) return x.g||GC_NAME[x.name]||GC_SKILL[x.cat]||"管理・事務"; const a=baseOf[id]; return a?(GC_ACT[a.cat]||"管理・事務"):"管理・事務"; };
+  ["pb","mb"].forEach(sh=>{
+    const gone=new Set(), add=[];
+    REVAMP.forEach(g=>{ const from=g.from.map(id=>toSheet(id,sh)).filter(Boolean); from.forEach(id=>gone.add(id));
+      const names=from.map(id=>{const x=SKILLS[sh].find(y=>y.id===id); return x?x.name:(baseOf[id]||{}).text||id;});
+      const sk=SKILLS[sh].find(y=>from.includes(y.id));
+      add.push({id:g.id+sh,lv:g.lv,cat:sk?sk.cat:"毎日の行動",sub:"",name:g.name,def:"まとめた項目："+names.join("／"),g:gOf(from[0],sh),revampFrom:from}); });
+    REVAMP_DROP.forEach(id=>{const t=toSheet(id,sh); if(t) gone.add(t);});
+    SKILLS[sh]=SKILLS[sh].filter(x=>!gone.has(x.id)).concat(add);
+    gone.forEach(id=>{ if(!/^S/.test(id)) HIDE.add(id); });
+  });
+})();
+function revampCarry(m){
+  const sids=new Set(); members.forEach(mm=>sids.add(pid(mm)));
+  sids.forEach(sid=>{ const mm=memberOf(sid); if(!mm) return; const sh=sheetOf(mm);
+    SKILLS[sh].forEach(x=>{ if(!x.revampFrom) return; const k=key(x.id,sid); if(m[k]&&!m[k].carried) return;
+      const src=x.revampFrom.map(id=>m[key(id,sid)]).filter(Boolean); if(!src.length){ delete m[k]; return; }
+      const all=x.revampFrom.every(id=>(m[key(id,sid)]||{}).status==="ok"), anyNg=src.some(v=>v.status==="ng");
+      const st=all?"ok":anyNg?"ng":""; if(!st){ delete m[k]; return; }
+      const last=src.reduce((a,b)=>String(a.at||"")>String(b.at||"")?a:b);
+      m[k]={status:st,note:"",at:last.at,hist:[],by:last.by,carried:true}; }); });
+  return m;}

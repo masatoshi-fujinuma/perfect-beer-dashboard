@@ -14,7 +14,7 @@ async function loadAll(){
   const sidOf={}; members.forEach(m=>sidOf[m.staff_id]=pid(m));
   checks={}; rows.forEach(r=>{ const sid=sidOf[r.staff_id]; if(!sid) return;
     checks[key(r.item_id,sid)]={status:r.status,note:r.note,at:r.at,hist:Array.isArray(r.hist)?r.hist:[],by:nameOf(r.by_staff)||(r.source&&r.source.old_by_self_declared)||""}; });
-  carryOver(checks);
+  carryOver(checks); revampCarry(checks);
 }
 const storeLabel=id=>{const s=STORES.find(x=>x.id===id);return s?s.name+(s.fc?"（FC）":""):"";};
 const fmtDT=iso=>{if(!iso)return"";const d=new Date(iso);return (d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");};
