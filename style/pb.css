@@ -132,3 +132,8 @@ h1.mission-big .mark{background:linear-gradient(transparent 58%,var(--yellow) 58
   .pcard h3{font-size:1.15rem}.pcard img{width:72px}.pcard ul{max-width:calc(100% - 70px);font-size:.8rem}
   .tile b{font-size:1.1rem}
 }
+@media (max-width:640px){
+  header.top.hero{display:flex;flex-direction:column}
+  .hero .kicker{order:1}.hero h1.mission-big{order:2}.hero .tip{order:3}
+  nav.links{flex-wrap:wrap;overflow:visible}
+}
