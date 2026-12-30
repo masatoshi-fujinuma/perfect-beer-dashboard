@@ -86,6 +86,7 @@ async function require(){
   if(!session()){ location.replace("login.html?return="+encodeURIComponent(location.pathname+location.search)); return null; }
   let status; try{ status=await rpc("my_status"); }catch(e){ status="anonymous"; }
   if(status==="anonymous"){ ls.del(KEY); location.replace("login.html?return="+encodeURIComponent(location.pathname)); return null; }
+  if(status==="unregistered"&&invite.get()){ try{ await rpc("claim_invite",{p_token:invite.get(),p_line_name:(session()||{}).line_name||""}); }catch(e){} invite.del(); try{ status=await rpc("my_status"); }catch(e){} } // 招待を受けたあと別タブで戻った場合もここで紐づける
   if(status!=="active"){ gate(status); return null; }
   const rows=await rpc("my_context");
   ctx={status,staff_id:rows[0]&&rows[0].staff_id,name:rows[0]&&rows[0].display_name,roles:rows.map(r=>({store_id:r.store_id,store_name:r.store_name,is_fc:r.is_fc,role:r.role})),line_name:(session()||{}).line_name||""};
@@ -98,6 +99,9 @@ function gate(status){
   document.body.innerHTML=`<div class="wrap"><div class="gate" data-gate="${esc(status)}"><img class="bear" src="img/roll.png" alt=""><div class="big">${esc(msg[0])}</div><p>${esc(msg[1])}</p><button class="btn ghost" id="gl">ログアウト</button></div></div>`;
   document.getElementById("gl").onclick=async()=>{await logout();location.href="login.html";};
 }
+// 招待トークン（7日だけ保存）
+const invite={get(){ try{ const v=JSON.parse(ls.get("pb-invite")||"null"); if(v&&v.t&&Date.now()-v.at<7*864e5) return v.t; }catch(e){} return new URLSearchParams(location.search).get("invite")||null; },
+  set(t){ ls.set("pb-invite",JSON.stringify({t,at:Date.now()})); }, del(){ ls.del("pb-invite"); try{sessionStorage.removeItem("pb-invite")}catch(e){} }};
 // 役割の判定
 const ROLE_JA={staff:"スタッフ",manager:"店舗責任者",owner:"FCオーナー",owner_proxy:"店長業務代行",mg:"本部長",admin:"本部管理者",wage_approver:"時給承認"};
 function rolesAt(store){ return ctx?ctx.roles.filter(r=>r.store_id===store||(r.store_id===null&&["mg","admin"].includes(r.role))).map(r=>r.role):[]; }
@@ -125,5 +129,5 @@ function wireHeader(){
   const lo=document.getElementById("pbLogout"); if(lo) lo.onclick=async()=>{await logout();location.href="login.html";};
   const sw=document.getElementById("pbSwitch"); if(sw) sw.onclick=()=>lockNow("利用者を切り替えます。前の人の情報は消しました。");
 }
-window.PB={label,REAL,ready,session,login,logout,api,rpc,select,insert,require,header,wireHeader,can,rolesAt,isGlobal,myStores,curStore,setStore,isShared,setShared,esc,ROLE_JA,get ctx(){return ctx;}};
+window.PB={invite,label,REAL,ready,session,login,logout,api,rpc,select,insert,require,header,wireHeader,can,rolesAt,isGlobal,myStores,curStore,setStore,isShared,setShared,esc,ROLE_JA,get ctx(){return ctx;}};
 })();

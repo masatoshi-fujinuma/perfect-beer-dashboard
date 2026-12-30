@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="robots" content="noindex"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ログイン｜PERFECT BEER STYLE</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Montserrat:wght@800;900&display=swap"><link rel="stylesheet" href="pb.css?v=20261230j"></head>
+<!doctype html><html lang="ja"><head><meta name="robots" content="noindex"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ログイン｜PERFECT BEER STYLE</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Montserrat:wght@800;900&display=swap"><link rel="stylesheet" href="pb.css?v=20261230k"></head>
 <body><div class="wrap">
 <header class="top"><div class="sun" aria-hidden="true"><img src="img/sun.png" alt=""></div><h1><span class="hash">#</span>PERFECT BEER STYLE</h1><p class="mission">最高のビール体験で、人生をもっと豊かに。</p><p class="lede">もう1杯飲みたくなるビール × また明日も来たいと思える接客</p></header>
 <div class="gate" id="box"><img class="bear" src="img/drink.png" alt="">
@@ -7,18 +7,20 @@
   <button class="btn line" id="go">LINEでログイン</button>
   <p class="note">はじめての方は、本部から届いた招待リンクから開いてください。招待がないアカウントや承認前のアカウントでは、社内の情報は表示されません。</p>
 </div></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script><script src="config.js?v=20261230j"></script><script src="pbauth.js?v=20261230j"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script><script src="config.js?v=20261230k"></script><script src="pbauth.js?v=20261230k"></script>
 <script>
 const P=new URLSearchParams(location.search), ret=P.get("return")||"index.html";
-if(P.get("invite")) sessionStorage.setItem("pb-invite",P.get("invite"));
-document.getElementById("go").onclick=()=>PB.login({returnTo:"login.html?after=1&return="+encodeURIComponent(ret)});
+// 招待トークンは、LINEから別のタブで戻ってきても消えないよう、端末に7日だけ保存し、戻り先のURLにも付けておく
+const INV=PB.invite;
+if(P.get("invite")) INV.set(P.get("invite"));
+document.getElementById("go").onclick=()=>{ const t=INV.get(); PB.login({returnTo:"login.html?after=1"+(t?"&invite="+encodeURIComponent(t):"")+"&return="+encodeURIComponent(ret)}); };
 (async()=>{
-  if(!location.hash.includes("access_token")&&!P.get("after")) { if(sessionStorage.getItem("pb-invite")) document.getElementById("msg").textContent="招待リンクを受け付けました。LINEでログインすると、本部の承認待ちになります。"; return; }
+  if(!location.hash.includes("access_token")&&!P.get("after")) { if(INV.get()) document.getElementById("msg").textContent="招待リンクを受け付けました。LINEでログインすると、本部の承認待ちになります。"; return; }
   // ログイン直後：招待があれば紐づけ、状態に応じて元の画面へ戻す
   if(!PB.REAL&&location.hash.includes("access_token")){ const h=new URLSearchParams(location.hash.slice(1)); localStorage.setItem("pb-auth",JSON.stringify({access_token:h.get("access_token"),refresh_token:h.get("refresh_token"),exp:Date.now()+(+h.get("expires_in")||3600)*1000,line_name:h.get("line_name")||""})); history.replaceState(null,"",location.pathname+location.search); }
   await PB.ready();
-  const inv=sessionStorage.getItem("pb-invite");
-  if(inv){ try{ const r=await PB.rpc("claim_invite",{p_token:inv,p_line_name:(PB.session()||{}).line_name||""}); sessionStorage.removeItem("pb-invite");
+  const inv=INV.get();
+  if(inv){ try{ const r=await PB.rpc("claim_invite",{p_token:inv,p_line_name:(PB.session()||{}).line_name||""}); INV.del();
       const m={pending:"招待を確認しました。本部の承認をお待ちください。",used:"この招待リンクはすでに使われています。",expired:"この招待リンクは期限が切れています。本部に再発行を依頼してください。",invalid:"招待リンクが正しくありません。",already_linked:"このLINEアカウントはすでに登録されています。"}[r]||r;
       document.getElementById("box").innerHTML=`<div class="big">${PB.esc(m)}</div><button class="btn ghost" onclick="PB.logout().then(()=>location.href='login.html')">ログアウト</button>`; document.getElementById("box").dataset.claim=r; return; }catch(e){} }
   location.replace(ret);
