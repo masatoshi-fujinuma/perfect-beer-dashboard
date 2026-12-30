@@ -53,7 +53,7 @@
 .gb.big{gap:6px}
 .gb.big .bd{font-size:.76rem;padding:2px 8px 2px 3px}
 .oc[aria-current="true"]{background:var(--yellow);color:#111}
-.oc .on{font-weight:800;font-size:.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oc .on{font-weight:800;font-size:.84rem;white-space:normal;overflow-wrap:anywhere;line-height:1.3}
 .oc .op{font-family:var(--f-en);font-weight:900;font-size:1.35rem;line-height:1;font-variant-numeric:tabular-nums}
 .oc .op small{font-family:var(--f-body);font-size:.7rem;font-weight:700;margin-left:1px}
 .oc .om{height:8px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);overflow:hidden;display:flex}
