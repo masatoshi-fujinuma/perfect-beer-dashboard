@@ -1,5 +1,5 @@
-<!doctype html><html lang="ja"><head><meta name="robots" content="noindex"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PERFECT BEER STYLE</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Montserrat:wght@800;900&display=swap"><link rel="stylesheet" href="pb.css?v=next5"></head>
-<body><div class="wrap" id="app"></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script><script src="config.js?v=next5"></script><script src="pbauth.js?v=next5"></script><script>
+<!doctype html><html lang="ja"><head><meta name="robots" content="noindex"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PERFECT BEER STYLE</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Montserrat:wght@800;900&display=swap"><link rel="stylesheet" href="pb.css?v=next6"></head>
+<body><div class="wrap" id="app"></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script><script src="config.js?v=next6"></script><script src="pbauth.js?v=next6"></script><script>
 const ST_JA={draft:"自己評価中",submitted:"提出済み・本部長の承認待ち",returned:"差し戻し（直して再提出）",approved:"本部長が承認済み"};
 function roleHtml(H,month){ const esc=PB.esc, ml=+month.slice(5)+"月", ck=(id,f)=>`checklist.html?store=${encodeURIComponent(id)}${f?"&filter="+f:""}`, f1=v=>v==null?"−":Number(v).toFixed(1);
   let h="";
@@ -26,7 +26,7 @@ function roleHtml(H,month){ const esc=PB.esc, ml=+month.slice(5)+"月", ck=(id,f
     <div class="sub"><b>カテゴリー別平均点</b>${Object.keys(A.cats||{}).length?`<ul class="cats">${["接客・人間力","ビール品質","清潔感・店舗環境","提供・オペレーション","再来店への取り組み"].map(c=>`<li>${c}<b>${f1(A.cats[c])}</b></li>`).join("")}</ul>`:`<div class="note">確定待ち（承認済みの店舗がまだありません）</div>`}</div>
     <div class="note">2回目来店率は、ダイニー連携ができてから表示します。営業利益は表示しません。</div></div>`; }
   return h; }
-</script><script src="pcore.js?v=next5"></script><script>
+</script><script src="pcore.js?v=next6"></script><script>
 (async()=>{ const c=await PB.require(); if(!c) return;
  const a=document.getElementById("app"), esc=PB.esc;
  const ym=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"), month=ym(new Date())>"2027-01"?ym(new Date()):"2027-01";
@@ -39,7 +39,7 @@ function roleHtml(H,month){ const esc=PB.esc, ml=+month.slice(5)+"月", ck=(id,f
  </div>
  <h2><span class="t">今日やること</span></h2><div class="today" data-today>${now||`<div class="tcard"><small>読み込み中…</small></div>`}</div>
  <h2><span class="t">きょうは何をする？</span></h2>
- <div class="tiles"><a class="tile" href="checklist.html"><b>店舗評価</b><span>お店の〇×と暫定点、全店一覧</span><img src="img/beerhead.png" alt=""></a><a class="tile" href="person.html"><b>個人評価</b><span>自分のLVと、次にやること</span><img src="img/drink.png" alt=""></a><a class="tile" href="staffing.html"><b>配置</b><span>どのお店に誰がいるか</span><img src="img/roll.png" alt=""></a><a class="tile" href="manual.html"><b>マニュアル</b><span>全スタッフ共通のやり方</span><img src="img/heart.png" alt=""></a></div>`;
+ <div class="tiles"><a class="tile" href="checklist.html"><b>店舗評価</b><span>お店の〇×と暫定点、全店一覧</span><img src="img/beerhead.png" alt=""></a><a class="tile" href="person.html"><b>個人評価</b><span>自分のLVと、次にやること</span><img src="img/drink.png" alt=""></a><a class="tile" href="staffing.html"><b>配置</b><span>どのお店に誰がいるか</span><img src="img/roll.png" alt=""></a><a class="tile" href="manual.html"><b>マニュアル</b><span>全スタッフ共通のやり方</span><img src="img/heart.png" alt=""></a></div>
  <section class="style-why" data-philosophy>
    <h2><span class="t">PERFECT BEER STYLE が目指すこと</span></h2>
    <div class="why-card"><p class="why-lead"><b>最高のビール体験で、人生をもっと豊かに。</b><br>その理念を、全国の店舗で実現するために。</p>
@@ -49,6 +49,7 @@ function roleHtml(H,month){ const esc=PB.esc, ml=+month.slice(5)+"月", ck=(id,f
      <p>100店舗、300店舗になっても、スタッフ一人ひとりの個性が輝き、どのお店に行ってもPERFECT BEERらしさを感じられる。<br>そんな会社をつくるための仕組みにしよう。</p></div>
    <div class="why-close"><img src="img/heart.png" alt=""><p class="big-close">ビールで惚れさせ、<br>人で愛される。</p><p>これがPERFECT BEERの強さだと思う。</p><p class="sign">代表　藤沼 正俊</p></div>
  </section>
+`;
   PB.wireHeader(); };
  draw("");
  const cards=[], tips=[];
