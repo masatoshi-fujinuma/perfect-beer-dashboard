@@ -167,3 +167,20 @@ h1.mission-big .mark{background:linear-gradient(transparent 58%,var(--yellow) 58
 @media (max-width:640px){ .bar{position:static} }
 @media (min-width:641px){ .stbar{position:static} }
 .reqform{display:grid;gap:10px;text-align:left;margin:14px 0;max-width:420px;margin-inline:auto}.reqform label{display:grid;gap:4px;font-weight:800;font-size:.85rem}.reqform input,.reqform select{font:inherit;font-size:16px;border:var(--bw) solid var(--line);border-radius:12px;padding:9px 12px;background:var(--surface);color:var(--ink)}.reqform .btn{width:100%;padding:12px}
+/* ===== ホーム：PERFECT BEER STYLE が目指すこと（2026-12-31） ===== */
+.mission-sub{position:relative;z-index:1;font-weight:800;font-size:.95rem;margin:10px 0 0}
+.style-why{margin:26px 0 30px;display:grid;gap:12px}
+.why-card{border:var(--bw) solid var(--line);border-radius:22px;padding:18px;background:var(--surface)}
+.why-lead{margin:0 0 12px;line-height:1.7}.why-lead b{font-family:var(--f-display);font-weight:400;font-size:1.25rem}
+.pillars{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.pillars li{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;font-weight:800;background:var(--yellow-pale);color:#111}
+.pillars li span{font-size:1.4rem;line-height:1}
+.values .th{font-weight:800;font-size:.8rem;color:var(--muted)}
+.motto{font-family:var(--f-display);font-weight:400;font-size:clamp(1.3rem,4.6vw,1.9rem);line-height:1.45;margin:8px 0 12px}
+.motto span{display:inline-block;margin-right:.2em}.motto b{font-weight:400;background:linear-gradient(transparent 60%,var(--yellow) 60%)}
+.values p:last-child{margin:0;line-height:1.8}
+.why-close{position:relative;border-radius:22px;padding:22px 120px 20px 20px;background:var(--yellow);color:#111;border:var(--bw) solid var(--line);overflow:hidden}
+.why-close img{position:absolute;right:10px;bottom:6px;width:104px}
+.big-close{font-family:var(--f-display);font-weight:400;font-size:clamp(1.6rem,6vw,2.4rem);line-height:1.25;margin:0 0 8px}
+.why-close p{margin:4px 0;font-weight:700}.why-close .sign{font-size:.8rem;margin-top:10px}
+@media (max-width:640px){.mission-sub{font-size:.85rem;order:2}.hero h1.mission-big{order:2}.hero .mission-sub{order:3}.hero .tip{order:4}.why-close{padding-right:90px}.why-close img{width:78px}}
