@@ -1,5 +1,5 @@
-<!doctype html><html lang="ja"><head><meta name="robots" content="noindex"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PERFECT BEER STYLE</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Montserrat:wght@800;900&display=swap"><link rel="stylesheet" href="pb.css?v=next10"></head>
-<body><div class="wrap" id="app"></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script><script src="config.js?v=next10"></script><script src="pbauth.js?v=next10"></script><script>
+<!doctype html><html lang="ja"><head><meta name="robots" content="noindex"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PERFECT BEER STYLE</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Montserrat:wght@800;900&display=swap"><link rel="stylesheet" href="pb.css?v=next11"></head>
+<body><div class="wrap" id="app"></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script><script src="config.js?v=next11"></script><script src="pbauth.js?v=next11"></script><script>
 const ST_JA={draft:"自己評価中",submitted:"提出済み・本部長の承認待ち",returned:"差し戻し（直して再提出）",approved:"本部長が承認済み"};
 function roleHtml(H,month){ const esc=PB.esc, ml=+month.slice(5)+"月", ck=(id,f)=>`checklist.html?store=${encodeURIComponent(id)}${f?"&filter="+f:""}`, f1=v=>v==null?"−":Number(v).toFixed(1);
   let h="";
@@ -26,7 +26,7 @@ function roleHtml(H,month){ const esc=PB.esc, ml=+month.slice(5)+"月", ck=(id,f
     <div class="sub"><b>カテゴリー別平均点</b>${Object.keys(A.cats||{}).length?`<ul class="cats">${["接客・人間力","ビール品質","清潔感・店舗環境","提供・オペレーション","再来店への取り組み"].map(c=>`<li>${c}<b>${f1(A.cats[c])}</b></li>`).join("")}</ul>`:`<div class="note">確定待ち（承認済みの店舗がまだありません）</div>`}</div>
     <div class="note">2回目来店率は、ダイニー連携ができてから表示します。営業利益は表示しません。</div></div>`; }
   return h; }
-</script><script src="pcore.js?v=next10"></script><script>
+</script><script src="pcore.js?v=next11"></script><script>
 (async()=>{ const c=await PB.require(); if(!c) return;
  const a=document.getElementById("app"), esc=PB.esc;
  const ym=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"), month=ym(new Date())>"2027-01"?ym(new Date()):"2027-01";
@@ -39,7 +39,7 @@ function roleHtml(H,month){ const esc=PB.esc, ml=+month.slice(5)+"月", ck=(id,f
  </div>
  <section class="style-why" data-philosophy>
    <h2><span class="t">PERFECT BEER STYLE が目指すこと</span></h2>
-   <div class="why-card mission-card"><div class="mc-kicker">OUR MISSION</div><p class="why-lead"><b>最高のビール体験で、<br class="sp">人生をもっと<span class="hl">豊かに。</span></b></p><p class="why-sub">全国どこへ行っても、最高のビール体験をできる環境を作る。</p>
+   <div class="why-card mission-card"><div class="mc-kicker">OUR MISSION</div><p class="why-lead"><b>最高のビール体験で、<br class="sp">人生をもっと<span class="hl">豊かに。</span></b></p><p class="why-sub">全国どこへ行っても、最高のビール体験ができる環境を作る。</p>
      <ol class="pillars">${[["🍺","店舗の品質を守る"],["🌱","スタッフが成長する"],["🏅","頑張った人が評価される"],["🤝","素晴らしい接客が全国に広がる"],["🐻‍❄️","PERFECT BEERの文化が受け継がれる"]].map(([e,t],i)=>`<li><span class="no">0${i+1}</span><span class="em" aria-hidden="true">${e}</span><span class="tx">${t}</span></li>`).join("")}</ol></div>
    <div class="why-card values"><div class="th">大切にしたい考え方</div>
      <p class="motto"><span>ルールは<b>少なく</b>、</span><span>品質基準は<b>厳しく</b>、</span><span>接客の自由度は<b>高く</b>。</span></p>
