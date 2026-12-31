@@ -184,3 +184,24 @@ h1.mission-big .mark{background:linear-gradient(transparent 58%,var(--yellow) 58
 .big-close{font-family:var(--f-display);font-weight:400;font-size:clamp(1.6rem,6vw,2.4rem);line-height:1.25;margin:0 0 8px}
 .why-close p{margin:4px 0;font-weight:700}.why-close .sign{font-size:.8rem;margin-top:10px}
 @media (max-width:640px){.mission-sub{font-size:.85rem;order:2}.hero h1.mission-big{order:2}.hero .mission-sub{order:3}.hero .tip{order:4}.why-close{padding-right:90px}.why-close img{width:78px}}
+/* 目指すこと：黒地のミッションカード（2026-12-31 デザイン変更） */
+.mission-card{background:#141414;color:#fff;border-color:#141414;padding:26px 24px 22px;position:relative;overflow:hidden}
+.mission-card::after{content:"";position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;background:#fff200;opacity:.95}
+.mission-card .mk{position:relative;z-index:1;font-family:var(--f-en);font-weight:900;font-size:.72rem;letter-spacing:.3em;color:#fff200}
+.mission-card .why-lead{position:relative;z-index:1;margin:8px 0 6px;max-width:calc(100% - 120px)}
+.mission-card .why-lead b{font-size:clamp(1.4rem,4.2vw,2rem);line-height:1.3;color:#fff}
+.mission-card .hl{color:#141414;background:#fff200;padding:0 .15em;border-radius:4px}
+.mission-card .why-sub{position:relative;z-index:1;margin:0 0 18px;font-weight:700;color:#d9d9d9;font-size:.92rem}
+.mission-card .pillars{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:0;border-top:1px solid #3a3a3a}
+.mission-card .pillars li{display:grid;grid-template-rows:auto auto 1fr;gap:6px;padding:14px 12px 4px;border:0;border-left:1px solid #3a3a3a;background:none;color:#fff;border-radius:0;font-weight:800;align-items:start}
+.mission-card .pillars li:first-child{border-left:0;padding-left:0}
+.mission-card .pillars .no{font-family:var(--f-en);font-weight:900;font-size:1.5rem;color:#fff200;line-height:1}
+.mission-card .pillars .em{font-size:1.3rem;line-height:1}
+.mission-card .pillars .tx{font-size:.9rem;line-height:1.5}
+.mission-card br.sp{display:none}
+@media (max-width:760px){
+  .mission-card{padding:22px 18px 16px}.mission-card::after{width:130px;height:130px;right:-50px;top:-50px}
+  .mission-card .why-lead{max-width:none}.mission-card br.sp{display:inline}
+  .mission-card .pillars{grid-template-columns:1fr;border-top:0}
+  .mission-card .pillars li{grid-template-columns:44px 28px 1fr;grid-template-rows:auto;align-items:center;padding:12px 0;border-left:0;border-top:1px solid #3a3a3a}
+}
