@@ -99,6 +99,27 @@ function gate(status){
   document.body.innerHTML=`<div class="wrap"><div class="gate" data-gate="${esc(status)}"><img class="bear" src="img/roll.png" alt=""><div class="big">${esc(msg[0])}</div><p>${esc(msg[1])}</p><button class="btn ghost" id="gl">ログアウト</button></div></div>`;
   document.getElementById("gl").onclick=async()=>{await logout();location.href="login.html";};
   if(status==="unregistered") requestForm();
+  if(status==="pending") registrationForm();
+}
+const POS_JA={part:"アルバイト",employee:"社員",store_lead:"店舗責任者",hq:"本部"};
+// 招待を使った人：承認待ちのあいだに所属と役職を申告してもらう（承認のときに本部が確認して決める）
+async function registrationForm(){
+  const box=document.querySelector("[data-gate]"); if(!box) return;
+  let me=null, stores=[]; try{ me=await rpc("my_registration"); stores=await rpc("request_store_list"); }catch(e){ return; }
+  if(!me) return;
+  const el=document.createElement("div"); el.className="reqform"; box.insertBefore(el,document.getElementById("gl"));
+  const draw=(edit)=>{ const done=me.declared_position&&!edit;
+    if(done){ const sn=(stores.find(x=>x.id===me.declared_store)||{}).name||"未選択"; el.innerHTML=`<div class="note">申告ずみ：<b>${esc(me.name)}</b>・${esc(sn)}・${POS_JA[me.declared_position]}</div><button class="btn ghost" type="button" id="rgEdit">申告を直す</button>`; document.getElementById("rgEdit").onclick=()=>draw(true); return; }
+    const cur=me.declared_store||(me.stores||[])[0]||"";
+    const opt=[["直営",stores.filter(s=>!s.is_fc)],["FC",stores.filter(s=>s.is_fc)]].map(([g,ss])=>ss.length?`<optgroup label="${g}">${ss.map(s=>`<option value="${esc(s.id)}"${s.id===cur?" selected":""}>${esc(s.name)}</option>`).join("")}</optgroup>`:"").join("");
+    el.innerHTML=`<p class="note">承認をスムーズにするため、所属と役職を教えてください。</p><div class="note">名前：<b>${esc(me.name)}</b></div>
+      <label>所属（働いている店舗）<select id="rgStore"><option value="">選んでください</option>${opt}</select></label>
+      <label>役職<select id="rgPos"><option value="">選んでください</option>${Object.entries(POS_JA).map(([k,v])=>`<option value="${k}"${k===me.declared_position?" selected":""}>${v}</option>`).join("")}</select></label>
+      <button class="btn" id="rgSend" type="button">送信する</button><p class="note" id="rgMsg" aria-live="polite"></p>`;
+    document.getElementById("rgSend").onclick=async()=>{ const st=document.getElementById("rgStore").value, ps=document.getElementById("rgPos").value, msg=document.getElementById("rgMsg");
+      if(!st||!ps){ msg.textContent="所属と役職を選んでください"; return; }
+      try{ const r=await rpc("set_my_registration",{p_store:st,p_position:ps}); if(r==="ok"){ me.declared_store=st; me.declared_position=ps; draw(false); } else msg.textContent="送信できませんでした："+r; }catch(e){ msg.textContent="送信できませんでした："+e.message; } }; };
+  draw(false);
 }
 // 招待がない人の新規アカウント申請（本部管理者が承認するまで社内情報は見えない）
 async function requestForm(){
@@ -113,11 +134,12 @@ async function requestForm(){
     <label>ニックネーム（お店での呼び名）<input id="rqNick" maxlength="30" placeholder="例：あっちゃん" autocomplete="nickname"></label>
     <label>フルネーム（本名）<input id="rqFull" maxlength="60" placeholder="例：北野敦大" autocomplete="name"></label>
     <label>働いている店舗<select id="rqStore"><option value="">選んでください</option>${opt}</select></label>
+    <label>役職<select id="rqPos"><option value="">選んでください</option>${Object.entries(POS_JA).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></label>
     <label>ひとこと（任意）<input id="rqNote" maxlength="300" placeholder="例：12月から勤務しています"></label>
     <button class="btn" id="rqSend" type="button">アカウントを申請する</button><p class="note" id="rqMsg" aria-live="polite"></p>`;
   document.getElementById("rqSend").onclick=async()=>{ const v=id=>document.getElementById(id).value.trim(), msg=document.getElementById("rqMsg");
-    if(!v("rqNick")||!v("rqFull")||!v("rqStore")){ msg.textContent="ニックネーム・フルネーム・店舗を入力してください"; return; }
-    try{ const r=await rpc("request_account",{p_nickname:v("rqNick"),p_full_name:v("rqFull"),p_store:v("rqStore"),p_note:v("rqNote"),p_line_name:(session()||{}).line_name||""});
+    if(!v("rqNick")||!v("rqFull")||!v("rqStore")||!v("rqPos")){ msg.textContent="ニックネーム・フルネーム・店舗・役職を入力してください"; return; }
+    try{ const r=await rpc("request_account_v2",{p_nickname:v("rqNick"),p_full_name:v("rqFull"),p_store:v("rqStore"),p_position:v("rqPos"),p_note:v("rqNote"),p_line_name:(session()||{}).line_name||""});
       if(r==="requested"||r==="already_requested"){ location.reload(); return; }
       msg.textContent={already_linked:"このLINEアカウントはすでに登録されています。",not_line:"LINEでログインしてから申請してください。",bad_store:"店舗を選び直してください。",name_required:"名前を入力してください。"}[r]||("申請できませんでした："+r);
     }catch(e){ msg.textContent="申請できませんでした："+e.message; } };
@@ -151,5 +173,5 @@ function wireHeader(){
   const lo=document.getElementById("pbLogout"); if(lo) lo.onclick=async()=>{await logout();location.href="login.html";};
   const sw=document.getElementById("pbSwitch"); if(sw) sw.onclick=()=>lockNow("利用者を切り替えます。前の人の情報は消しました。");
 }
-window.PB={invite,label,REAL,ready,session,login,logout,api,rpc,select,insert,require,header,wireHeader,can,rolesAt,isGlobal,myStores,curStore,setStore,isShared,setShared,esc,ROLE_JA,get ctx(){return ctx;}};
+window.PB={POS_JA,invite,label,REAL,ready,session,login,logout,api,rpc,select,insert,require,header,wireHeader,can,rolesAt,isGlobal,myStores,curStore,setStore,isShared,setShared,esc,ROLE_JA,get ctx(){return ctx;}};
 })();
