@@ -187,7 +187,7 @@ h1.mission-big .mark{background:linear-gradient(transparent 58%,var(--yellow) 58
 /* 目指すこと：黒地のミッションカード（2026-12-31 デザイン変更） */
 .mission-card{background:#141414;color:#fff;border-color:#141414;padding:26px 24px 22px;position:relative;overflow:hidden}
 .mission-card::after{content:"";position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;background:#fff200;opacity:.95}
-.mission-card .mk{position:relative;z-index:1;font-family:var(--f-en);font-weight:900;font-size:.72rem;letter-spacing:.3em;color:#fff200}
+.mission-card .mc-kicker{position:relative;z-index:1;font-family:var(--f-en);font-weight:900;font-size:.72rem;letter-spacing:.3em;color:#fff200}
 .mission-card .why-lead{position:relative;z-index:1;margin:8px 0 6px;max-width:calc(100% - 120px)}
 .mission-card .why-lead b{font-size:clamp(1.4rem,4.2vw,2rem);line-height:1.3;color:#fff}
 .mission-card .hl{color:#141414;background:#fff200;padding:0 .15em;border-radius:4px}
