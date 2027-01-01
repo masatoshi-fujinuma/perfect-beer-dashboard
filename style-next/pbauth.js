@@ -98,7 +98,7 @@ async function require(){
   if(asCode&&ctx.roles.some(r=>r.store_id===null&&r.role==="admin")){
     const st=(await select("staff",`select=id,staff_code,display_name,full_name,status&staff_code=eq.${encodeURIComponent(asCode)}`))[0];
     if(st){ const today=new Date().toLocaleDateString("sv-SE"), stores=await select("stores","select=id,name,is_fc"), mem=(await select("memberships",`select=*&staff_id=eq.${st.id}`)).filter(m=>m.valid_from<=today&&(!m.valid_to||m.valid_to>=today));
-      ctx={status:"active",staff_id:st.id,name:st.display_name,roles:mem.map(m=>{const x=stores.find(y=>y.id===m.store_id)||{}; return {store_id:m.store_id,store_name:x.name||null,is_fc:!!x.is_fc,role:m.role};}),line_name:"",viewAs:{code:st.staff_code,label:label(st.display_name,st.full_name),by:ctx.name}};
+      ctx={status:"active",staff_id:st.id,name:(st.full_name&&st.display_name.includes(st.full_name))?st.display_name:label(st.display_name,st.full_name),roles:mem.map(m=>{const x=stores.find(y=>y.id===m.store_id)||{}; return {store_id:m.store_id,store_name:x.name||null,is_fc:!!x.is_fc,role:m.role};}),line_name:"",viewAs:{code:st.staff_code,by:ctx.name}};
     } else sessionStorage.removeItem("pb-as");
   }
   armIdle(); return ctx;
@@ -174,7 +174,7 @@ const TITLE={"index.html":"PERFECT BEER STYLE","checklist.html":"店舗評価","
 function header(active){
   const nav=[["index.html","トップ"],["checklist.html","店舗評価"],["person.html","個人評価"],["staffing.html","配置"],["manual.html","マニュアル"]].concat(isGlobal("admin")?[["admin.html","管理"]]:[]);
   const roleTxt=[...new Set(ctx.roles.map(r=>(r.store_name?r.store_name+"・":"全社・")+ROLE_JA[r.role]))].join("／");
-  return `${ctx.viewAs?`<div class="viewas"><b>${esc(ctx.viewAs.label)}</b>さんの画面を表示しています（見るだけ・保存はできません）<button type="button" id="pbViewEnd">表示確認を終わる</button></div>`:""}<div class="stagebar">検証用ページ（style-next）：表示の確認用です。ここで押した〇×も本番のデータに保存されます</div>
+  return `${ctx.viewAs?`<div class="viewas"><b>${esc(ctx.name)}</b>さんの画面を表示しています（見るだけ・保存はできません）<button type="button" id="pbViewEnd">表示確認を終わる</button></div>`:""}<div class="stagebar">検証用ページ（style-next）：表示の確認用です。ここで押した〇×も本番のデータに保存されます</div>
   ${active==="index.html"?`<header class="top hero"><div class="bubbles" aria-hidden="true">${Array.from({length:14},(_,i)=>`<i style="--x:${(i*37)%100}%;--d:${4+(i*7)%6}s;--s:${6+(i*5)%14}px;--w:${(i*13)%9}s"></i>`).join("")}</div><div class="sun" aria-hidden="true"><img src="img/sun.png" alt=""></div><button class="tip" id="pbTip" type="button" aria-live="polite" title="タップで次のひとこと">今日も最高の1杯を！</button><p class="kicker">OUR MISSION</p><h1 class="mission-big">最高のビール体験で、<br>人生をもっと<span class="mark">豊かに。</span></h1><p class="mission-sub">全国どこへ行っても、最高のビール体験ができる環境を作る。</p></header>`
   :`<header class="top"><div class="sun" aria-hidden="true"><img src="img/sun.png" alt=""></div><h1><span class="hash">#</span>${esc(TITLE[active]||"PERFECT BEER STYLE")}</h1><p class="mission">最高のビール体験で、人生をもっと豊かに。</p><p class="lede">もう1杯飲みたくなるビール × また明日も来たいと思える接客</p></header>`}
   <div class="bar"><span class="me" data-me><span class="av">${esc((ctx.name||"?").slice(0,1))}</span>${esc(ctx.name)}<small>${esc(roleTxt)}</small></span>
