@@ -205,3 +205,7 @@ h1.mission-big .mark{background:linear-gradient(transparent 58%,var(--yellow) 58
   .mission-card .pillars{grid-template-columns:1fr;border-top:0}
   .mission-card .pillars li{grid-template-columns:44px 1fr;grid-template-rows:auto;align-items:center;padding:12px 0;border-left:0;border-top:1px solid #3a3a3a}
 }
+/* 本部管理者の「スタッフ目線で見る」 */
+.viewas{position:sticky;top:0;z-index:60;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:#e8417a;color:#fff;font-weight:800;font-size:.86rem;padding:9px 14px;margin:0 0 10px;border-radius:0 0 14px 14px}
+.viewas button{margin-left:auto;background:#fff;color:#141414;border:0;border-radius:999px;padding:6px 14px;font:inherit;font-weight:800;cursor:pointer}
+#vaSel{flex:1;min-width:220px}

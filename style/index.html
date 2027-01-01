@@ -1,5 +1,5 @@
-<!doctype html><html lang="ja"><head><meta name="robots" content="noindex"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PERFECT BEER STYLE</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Montserrat:wght@800;900&display=swap"><link rel="stylesheet" href="pb.css?v=20261231b"></head>
-<body><div class="wrap" id="app"></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script><script src="config.js?v=20261231b"></script><script src="pbauth.js?v=20261231b"></script><script>
+<!doctype html><html lang="ja"><head><meta name="robots" content="noindex"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PERFECT BEER STYLE</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Montserrat:wght@800;900&display=swap"><link rel="stylesheet" href="pb.css?v=20270101a"></head>
+<body><div class="wrap" id="app"></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script><script src="config.js?v=20270101a"></script><script src="pbauth.js?v=20270101a"></script><script>
 const ST_JA={draft:"自己評価中",submitted:"提出済み・本部長の承認待ち",returned:"差し戻し（直して再提出）",approved:"本部長が承認済み"};
 function roleHtml(H,month){ const esc=PB.esc, ml=+month.slice(5)+"月", ck=(id,f)=>`checklist.html?store=${encodeURIComponent(id)}${f?"&filter="+f:""}`, f1=v=>v==null?"−":Number(v).toFixed(1);
   let h="";
@@ -26,7 +26,7 @@ function roleHtml(H,month){ const esc=PB.esc, ml=+month.slice(5)+"月", ck=(id,f
     <div class="sub"><b>カテゴリー別平均点</b>${Object.keys(A.cats||{}).length?`<ul class="cats">${["接客・人間力","ビール品質","清潔感・店舗環境","提供・オペレーション","再来店への取り組み"].map(c=>`<li>${c}<b>${f1(A.cats[c])}</b></li>`).join("")}</ul>`:`<div class="note">確定待ち（承認済みの店舗がまだありません）</div>`}</div>
     <div class="note">2回目来店率は、ダイニー連携ができてから表示します。営業利益は表示しません。</div></div>`; }
   return h; }
-</script><script src="pcore.js?v=20261231b"></script><script>
+</script><script src="pcore.js?v=20270101a"></script><script>
 (async()=>{ const c=await PB.require(); if(!c) return;
  const a=document.getElementById("app"), esc=PB.esc;
  const ym=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"), month=ym(new Date())>"2027-01"?ym(new Date()):"2027-01";
@@ -73,7 +73,7 @@ function roleHtml(H,month){ const esc=PB.esc, ml=+month.slice(5)+"月", ck=(id,f
      cards.push(`<div class="tcard grow" data-mylv><div class="th">あなたの成長</div><div class="lvrow"><span class="big">${esc(lvn)}</span>${L.next?`<span>LV${L.next}まで あと<b>${L.left}</b>項目</span>`:`<span>全レベル到達！</span>`}</div>${L.next?`<div class="bar2"><i style="width:${pct}%"></i></div><div class="note">LV${L.next}の達成率 <b>${pct}%</b>（${nxtOk}/${nxt.length}）・今月新しく〇になった項目 <b>${newOk}</b></div>`:`<div class="note">今月新しく〇になった項目 <b>${newOk}</b></div>`}${learn.length?`<div class="learn"><b>次に覚えよう！</b><ul>${learn.map(x=>`<li>${esc(short(x.text))}</li>`).join("")}</ul></div>`:""}<a class="btn" href="person.html?p=${c.staff_id}">自分の評価を見る</a></div>`); }
  }catch(e){}
  try{ // 権限ごとの「今日やること」（暫定点では順位をつけない）
-   const H=await PB.rpc("home_summary",{p_month:month}); if(H.admin){ try{ H.admin.pending_staff+=((await PB.rpc("admin_account_requests"))||[]).length; }catch(e){} } cards.push(roleHtml(H,month));
+   const H=PB.ctx.viewAs?{}:await PB.rpc("home_summary",{p_month:month}); if(H.admin){ try{ H.admin.pending_staff+=((await PB.rpc("admin_account_requests"))||[]).length; }catch(e){} } cards.push(roleHtml(H,month));
    (H.lead||[]).forEach(b=>{ if(b.unanswered) tips.push(`${b.store_name}は未回答があと${b.unanswered}項目。今日うめよう！`); });
  }catch(e){ cards.push(`<div class="tcard"><div class="note">お店の状況を読み込めませんでした（${esc(e.message)}）</div></div>`); }
  const BASE=["お客様の「もう1杯」は、あなたの一言から。","最高のビール体験は、2秒の笑顔から始まる。","今日の1杯が、誰かの人生をちょっと豊かにする。","グラスはピカピカ？ 気泡のないビールが最高の1杯。","お見送りまでが、最高のビール体験。","残り1割でおかわりを聞こう！","常連さんの名前、ひとり覚えてみよう！","楽しんで働く人のビールが、いちばんうまい。"];
