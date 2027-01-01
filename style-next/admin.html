@@ -1,5 +1,5 @@
-<!doctype html><html lang="ja"><head><meta name="robots" content="noindex"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>管理｜PERFECT BEER STYLE</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Montserrat:wght@800;900&display=swap"><link rel="stylesheet" href="pb.css?v=next12"><style>.reqrow{border-bottom:1.5px dashed var(--hair);padding:10px 0}.reqrow:last-child{border-bottom:0}.reqrow input[type=text]{flex:1 1 180px;font:inherit;border:1.5px solid var(--hair);border-radius:12px;padding:5px 10px}</style></head>
-<body><div class="wrap" id="app"></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script><script src="config.js?v=next12"></script><script src="pbauth.js?v=next12"></script><script>
+<!doctype html><html lang="ja"><head><meta name="robots" content="noindex"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>管理｜PERFECT BEER STYLE</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Montserrat:wght@800;900&display=swap"><link rel="stylesheet" href="pb.css?v=next13"><style>.reqrow{border-bottom:1.5px dashed var(--hair);padding:10px 0}.reqrow:last-child{border-bottom:0}.reqrow input[type=text]{flex:1 1 180px;font:inherit;border:1.5px solid var(--hair);border-radius:12px;padding:5px 10px}</style></head>
+<body><div class="wrap" id="app"></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script><script src="config.js?v=next13"></script><script src="pbauth.js?v=next13"></script><script>
 let C, openMem="";
 async function render(){
   if(!PB.isGlobal("admin")){ document.getElementById("app").innerHTML=PB.header("admin.html")+`<p class="err" data-denied>管理の権限がありません。</p>`; PB.wireHeader(); return; }
@@ -8,6 +8,9 @@ async function render(){
   const live=id=>mem.filter(m=>m.staff_id===id&&(!m.valid_to||m.valid_to>=today)&&m.valid_from<=today);
   const sname=id=>id?((stores.find(x=>x.id===id)||{}).name||id):"全社";
   let h=PB.header("admin.html");
+  const act=staff.filter(x=>x.status==="active"), posOf=x=>x.position?PB.POS_JA[x.position]:"役職未設定";
+  h+=`<h2><span class="t">スタッフ目線で見る</span></h2><div class="card" data-viewas><p class="note">選んだ人のトップ・個人評価・店舗評価が、その人に見えているとおりに開きます。見るだけなので、〇×などは保存されません。</p>
+    <div class="row"><select id="vaSel"><option value="">スタッフを選ぶ</option>${act.map(x=>{const st=live(x.id).filter(m=>m.store_id).map(m=>sname(m.store_id)); return `<option value="${PB.esc(x.staff_code)}">${PB.esc(PB.label(x.display_name,x.full_name))}｜${PB.esc(st[0]||"全社")}・${posOf(x)}</option>`;}).join("")}</select><button class="btn" id="vaGo">この人の画面を開く</button></div></div>`;
   const reqs=(await PB.rpc("admin_account_requests_v2"))||[];
   h+=`<h2><span class="t">新規アカウント申請（${reqs.length}）</span></h2><div class="card" data-requests>${reqs.length?reqs.map(r=>`<div class="reqrow" data-req="${r.id}">
       <div><b>${PB.esc(r.nickname)}（${PB.esc(r.full_name)}）</b>　希望店舗：${PB.esc(r.store||"未選択")}　<span class="note">${new Date(r.at).toLocaleString("ja-JP")}・LINE表示名「${PB.esc(r.line_name)}」（参考）</span></div>
@@ -38,6 +41,7 @@ async function render(){
   h+=`<h2><span class="t">旧チェック表の名前との照合</span></h2><div class="card"><p class="note">旧チェック表の記録者名は当時の自己申告です。名前が同じでも自動では統合せず、人が確認して確定します。確定しても旧記録は「本人確認済み」には変わりません。</p>
     <table class="t" data-legacy><thead><tr><th>旧店舗・旧名</th><th>記録数</th><th>候補</th><th>状態</th><th></th></tr></thead><tbody>${leg.map(l=>`<tr><td>${PB.esc(l.legacy_store)}・${PB.esc(l.legacy_name)}</td><td>${l.record_count}</td><td>${PB.esc((staff.find(s=>s.id===l.staff_id)||{}).display_name||"−")}</td><td>${l.status}${l.note?"（"+PB.esc(l.note)+"）":""}</td><td>${l.status==="candidate"?`<button class="chip" data-link="${PB.esc(l.legacy_key)}" data-staff="${l.staff_id}">本人と確認して確定</button>`:""}</td></tr>`).join("")}</tbody></table></div>`;
   document.getElementById("app").innerHTML=h+`<p class="note" id="msg" data-msg></p>`; PB.wireHeader();
+  document.getElementById("vaGo").onclick=()=>{ const v=document.getElementById("vaSel").value; if(v) location.href="index.html?as="+encodeURIComponent(v); };
 }
 document.addEventListener("click",async e=>{
   const ok=e.target.closest("[data-reqok]"), ng=e.target.closest("[data-reqng]");

@@ -39,11 +39,14 @@ async function refresh(){
   const r=await fetch("/auth/v1/token",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({refresh_token:s.refresh_token})});
   if(!r.ok){ls.del(KEY);return false;} const j=await r.json(); saveSession(Object.assign(s,{access_token:j.access_token,refresh_token:j.refresh_token,exp:Date.now()+j.expires_in*1000})); return true;
 }
+// 本部管理者の「スタッフ目線で見る」：読むだけの関数以外は送らない
+const VIEW_READ=new Set(["my_status","my_context","home_summary","month_status","owner_stores","person_roster","ranking_official","store_counts","store_partial_all","store_partial_score","submission_status","my_account_request","my_registration","request_store_list"]);
 async function api(path,opt){
   opt=opt||{}; let s=session();
   if(!REAL&&s&&s.exp<Date.now()+30000) { await refresh(); s=session(); }
   const h=Object.assign({"content-type":"application/json"},opt.headers||{}); if(s) h.authorization="Bearer "+s.access_token;
   if(REAL){ h.apikey=CFG.anonKey; if(opt.method&&opt.method!=="GET") h.prefer=[h.prefer,"return=representation"].filter(Boolean).join(","); }
+  if(ctx&&ctx.viewAs&&opt.method&&opt.method!=="GET"){ const fn=(path.match(/^\/rest\/v1\/rpc\/([a-z_0-9]+)/)||[])[1]; if(!fn||!VIEW_READ.has(fn)){ alert("表示確認モード中は保存できません（見るだけです）"); throw Object.assign(new Error("view_only"),{status:0}); } }
   path=API+path;
   let r=await fetch(path,Object.assign({},opt,{headers:h}));
   if(r.status===401&&s&&await refresh()){ h.authorization="Bearer "+session().access_token; r=await fetch(path,Object.assign({},opt,{headers:h})); }
@@ -90,6 +93,14 @@ async function require(){
   if(status!=="active"){ gate(status); return null; }
   const rows=await rpc("my_context");
   ctx={status,staff_id:rows[0]&&rows[0].staff_id,name:rows[0]&&rows[0].display_name,roles:rows.map(r=>({store_id:r.store_id,store_name:r.store_name,is_fc:r.is_fc,role:r.role})),line_name:(session()||{}).line_name||""};
+  const q=new URLSearchParams(location.search); if(q.has("as")){ if(q.get("as")) sessionStorage.setItem("pb-as",q.get("as")); else sessionStorage.removeItem("pb-as"); }
+  const asCode=sessionStorage.getItem("pb-as");
+  if(asCode&&ctx.roles.some(r=>r.store_id===null&&r.role==="admin")){
+    const st=(await select("staff",`select=id,staff_code,display_name,full_name,status&staff_code=eq.${encodeURIComponent(asCode)}`))[0];
+    if(st){ const today=new Date().toLocaleDateString("sv-SE"), stores=await select("stores","select=id,name,is_fc"), mem=(await select("memberships",`select=*&staff_id=eq.${st.id}`)).filter(m=>m.valid_from<=today&&(!m.valid_to||m.valid_to>=today));
+      ctx={status:"active",staff_id:st.id,name:st.display_name,roles:mem.map(m=>{const x=stores.find(y=>y.id===m.store_id)||{}; return {store_id:m.store_id,store_name:x.name||null,is_fc:!!x.is_fc,role:m.role};}),line_name:"",viewAs:{code:st.staff_code,label:label(st.display_name,st.full_name),by:ctx.name}};
+    } else sessionStorage.removeItem("pb-as");
+  }
   armIdle(); return ctx;
 }
 function gate(status){
@@ -163,7 +174,7 @@ const TITLE={"index.html":"PERFECT BEER STYLE","checklist.html":"店舗評価","
 function header(active){
   const nav=[["index.html","トップ"],["checklist.html","店舗評価"],["person.html","個人評価"],["staffing.html","配置"],["manual.html","マニュアル"]].concat(isGlobal("admin")?[["admin.html","管理"]]:[]);
   const roleTxt=[...new Set(ctx.roles.map(r=>(r.store_name?r.store_name+"・":"全社・")+ROLE_JA[r.role]))].join("／");
-  return `<div class="stagebar">検証用ページ（style-next）：表示の確認用です。ここで押した〇×も本番のデータに保存されます</div>
+  return `${ctx.viewAs?`<div class="viewas"><b>${esc(ctx.viewAs.label)}</b>さんの画面を表示しています（見るだけ・保存はできません）<button type="button" id="pbViewEnd">表示確認を終わる</button></div>`:""}<div class="stagebar">検証用ページ（style-next）：表示の確認用です。ここで押した〇×も本番のデータに保存されます</div>
   ${active==="index.html"?`<header class="top hero"><div class="bubbles" aria-hidden="true">${Array.from({length:14},(_,i)=>`<i style="--x:${(i*37)%100}%;--d:${4+(i*7)%6}s;--s:${6+(i*5)%14}px;--w:${(i*13)%9}s"></i>`).join("")}</div><div class="sun" aria-hidden="true"><img src="img/sun.png" alt=""></div><button class="tip" id="pbTip" type="button" aria-live="polite" title="タップで次のひとこと">今日も最高の1杯を！</button><p class="kicker">OUR MISSION</p><h1 class="mission-big">最高のビール体験で、<br>人生をもっと<span class="mark">豊かに。</span></h1><p class="mission-sub">全国どこへ行っても、最高のビール体験ができる環境を作る。</p></header>`
   :`<header class="top"><div class="sun" aria-hidden="true"><img src="img/sun.png" alt=""></div><h1><span class="hash">#</span>${esc(TITLE[active]||"PERFECT BEER STYLE")}</h1><p class="mission">最高のビール体験で、人生をもっと豊かに。</p><p class="lede">もう1杯飲みたくなるビール × また明日も来たいと思える接客</p></header>`}
   <div class="bar"><span class="me" data-me><span class="av">${esc((ctx.name||"?").slice(0,1))}</span>${esc(ctx.name)}<small>${esc(roleTxt)}</small></span>
@@ -172,6 +183,7 @@ function header(active){
 }
 function wireHeader(){
   const lo=document.getElementById("pbLogout"); if(lo) lo.onclick=async()=>{await logout();location.href="login.html";};
+  const ve=document.getElementById("pbViewEnd"); if(ve) ve.onclick=()=>{ sessionStorage.removeItem("pb-as"); location.href="admin.html"; };
   const sw=document.getElementById("pbSwitch"); if(sw) sw.onclick=()=>lockNow("利用者を切り替えます。前の人の情報は消しました。");
 }
 window.PB={POS_JA,invite,label,REAL,ready,session,login,logout,api,rpc,select,insert,require,header,wireHeader,can,rolesAt,isGlobal,myStores,curStore,setStore,isShared,setShared,esc,ROLE_JA,get ctx(){return ctx;}};
